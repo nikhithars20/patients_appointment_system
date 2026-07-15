@@ -1,0 +1,27 @@
+# Environment & secrets
+.env
+*.env
+.kiro/settings/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+.output/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Lovable
+.lovable/

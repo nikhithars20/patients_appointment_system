@@ -1,0 +1,22 @@
+[
+  { "rank": 1, "patientName": "Malavika Rakesh", "totalAppointments": 287, "mostPopularBookingTime": "10:30", "timesBookedAtThatSlot": 45 },
+  { "rank": 2, "patientName": "Arjun Menon", "totalAppointments": 251, "mostPopularBookingTime": "09:00", "timesBookedAtThatSlot": 39 },
+  { "rank": 3, "patientName": "Priya Sharma", "totalAppointments": 234, "mostPopularBookingTime": "10:30", "timesBookedAtThatSlot": 37 },
+  { "rank": 4, "patientName": "Rahul Nair", "totalAppointments": 220, "mostPopularBookingTime": "11:00", "timesBookedAtThatSlot": 34 },
+  { "rank": 5, "patientName": "Sneha Iyer", "totalAppointments": 208, "mostPopularBookingTime": "09:30", "timesBookedAtThatSlot": 33 },
+  { "rank": 6, "patientName": "Vikram Reddy", "totalAppointments": 199, "mostPopularBookingTime": "14:00", "timesBookedAtThatSlot": 31 },
+  { "rank": 7, "patientName": "Ananya Pillai", "totalAppointments": 187, "mostPopularBookingTime": "10:00", "timesBookedAtThatSlot": 30 },
+  { "rank": 8, "patientName": "Karthik Kumar", "totalAppointments": 176, "mostPopularBookingTime": "15:30", "timesBookedAtThatSlot": 28 },
+  { "rank": 9, "patientName": "Divya Krishnan", "totalAppointments": 168, "mostPopularBookingTime": "10:30", "timesBookedAtThatSlot": 27 },
+  { "rank": 10, "patientName": "Rohan Das", "totalAppointments": 159, "mostPopularBookingTime": "11:30", "timesBookedAtThatSlot": 26 },
+  { "rank": 11, "patientName": "Meera Joseph", "totalAppointments": 151, "mostPopularBookingTime": "09:00", "timesBookedAtThatSlot": 24 },
+  { "rank": 12, "patientName": "Aditya Verma", "totalAppointments": 144, "mostPopularBookingTime": "16:00", "timesBookedAtThatSlot": 23 },
+  { "rank": 13, "patientName": "Kavya Nambiar", "totalAppointments": 138, "mostPopularBookingTime": "10:00", "timesBookedAtThatSlot": 22 },
+  { "rank": 14, "patientName": "Suresh Pillai", "totalAppointments": 130, "mostPopularBookingTime": "N/A", "timesBookedAtThatSlot": 0 },
+  { "rank": 15, "patientName": "Lakshmi Rao", "totalAppointments": 122, "mostPopularBookingTime": "14:30", "timesBookedAtThatSlot": 20 },
+  { "rank": 16, "patientName": "Nikhil Bhat", "totalAppointments": 116, "mostPopularBookingTime": "09:30", "timesBookedAtThatSlot": 19 },
+  { "rank": 17, "patientName": "Pooja Warrier", "totalAppointments": 109, "mostPopularBookingTime": "11:00", "timesBookedAtThatSlot": 18 },
+  { "rank": 18, "patientName": "Sanjay Gopal", "totalAppointments": 103, "mostPopularBookingTime": "15:00", "timesBookedAtThatSlot": 17 },
+  { "rank": 19, "patientName": "Ritu Menon", "totalAppointments": 97, "mostPopularBookingTime": "N/A", "timesBookedAtThatSlot": 0 },
+  { "rank": 20, "patientName": "Deepak Shetty", "totalAppointments": 91, "mostPopularBookingTime": "10:30", "timesBookedAtThatSlot": 15 }
+]
