@@ -1,0 +1,142 @@
+[
+  {
+    "rank": 1,
+    "patientName": "Prabhkiran Singh",
+    "totalAppointments": 643,
+    "mostPopularBookingTime": "04:00",
+    "timesBookedAtThatSlot": 117
+  },
+  {
+    "rank": 2,
+    "patientName": "Nishtha Agarwal",
+    "totalAppointments": 422,
+    "mostPopularBookingTime": "05:30",
+    "timesBookedAtThatSlot": 73
+  },
+  {
+    "rank": 3,
+    "patientName": "Ninad Karandikar",
+    "totalAppointments": 311,
+    "mostPopularBookingTime": "04:00",
+    "timesBookedAtThatSlot": 72
+  },
+  {
+    "rank": 4,
+    "patientName": "Malavika Rakesh",
+    "totalAppointments": 287,
+    "mostPopularBookingTime": "04:45",
+    "timesBookedAtThatSlot": 90
+  },
+  {
+    "rank": 5,
+    "patientName": "Shilpa Sharma",
+    "totalAppointments": 283,
+    "mostPopularBookingTime": "03:00",
+    "timesBookedAtThatSlot": 60
+  },
+  {
+    "rank": 6,
+    "patientName": "Siddharth Kalra",
+    "totalAppointments": 240,
+    "mostPopularBookingTime": "03:00",
+    "timesBookedAtThatSlot": 63
+  },
+  {
+    "rank": 7,
+    "patientName": "Rajesh Agrawal",
+    "totalAppointments": 218,
+    "mostPopularBookingTime": "01:30",
+    "timesBookedAtThatSlot": 64
+  },
+  {
+    "rank": 8,
+    "patientName": "Himnish Pritmani",
+    "totalAppointments": 203,
+    "mostPopularBookingTime": "04:45",
+    "timesBookedAtThatSlot": 70
+  },
+  {
+    "rank": 9,
+    "patientName": "Dr Sivakumar",
+    "totalAppointments": 199,
+    "mostPopularBookingTime": "03:45",
+    "timesBookedAtThatSlot": 122
+  },
+  {
+    "rank": 10,
+    "patientName": "Apeksha Suryawanshi Suryawanshi",
+    "totalAppointments": 195,
+    "mostPopularBookingTime": "01:30",
+    "timesBookedAtThatSlot": 128
+  },
+  {
+    "rank": 11,
+    "patientName": "Nevil Shah",
+    "totalAppointments": 193,
+    "mostPopularBookingTime": "04:45",
+    "timesBookedAtThatSlot": 48
+  },
+  {
+    "rank": 12,
+    "patientName": "Arooshi Verma",
+    "totalAppointments": 190,
+    "mostPopularBookingTime": "11:30",
+    "timesBookedAtThatSlot": 77
+  },
+  {
+    "rank": 13,
+    "patientName": "Aniket Guha Roy",
+    "totalAppointments": 185,
+    "mostPopularBookingTime": "05:30",
+    "timesBookedAtThatSlot": 82
+  },
+  {
+    "rank": 14,
+    "patientName": "Partha sarathy",
+    "totalAppointments": 180,
+    "mostPopularBookingTime": "02:15",
+    "timesBookedAtThatSlot": 38
+  },
+  {
+    "rank": 15,
+    "patientName": "Ajay Shetty",
+    "totalAppointments": 179,
+    "mostPopularBookingTime": "08:30",
+    "timesBookedAtThatSlot": 79
+  },
+  {
+    "rank": 16,
+    "patientName": "Poornima A",
+    "totalAppointments": 178,
+    "mostPopularBookingTime": "03:00",
+    "timesBookedAtThatSlot": 107
+  },
+  {
+    "rank": 17,
+    "patientName": "Mrudula  P",
+    "totalAppointments": 176,
+    "mostPopularBookingTime": "02:15",
+    "timesBookedAtThatSlot": 65
+  },
+  {
+    "rank": 18,
+    "patientName": "Mubashir KP",
+    "totalAppointments": 172,
+    "mostPopularBookingTime": "03:00",
+    "timesBookedAtThatSlot": 61
+  },
+  {
+    "rank": 19,
+    "patientName": "Namita",
+    "totalAppointments": 168,
+    "mostPopularBookingTime": "03:00",
+    "timesBookedAtThatSlot": 42
+  },
+  {
+    "rank": 20,
+    "patientName": "VishnuPriya Reddy",
+    "totalAppointments": 167,
+    "mostPopularBookingTime": "01:30",
+    "timesBookedAtThatSlot": 158
+  }
+]
