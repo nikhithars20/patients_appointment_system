@@ -253,6 +253,11 @@ function BookingPage() {
                       </span>
                       <span className="mt-3 block font-['Google_Sans'] text-2xl font-medium text-foreground">{slot.display}</span>
                       <span className="mt-2 block text-xs text-muted-foreground">{slot.label}</span>
+                      {(slot as any).isSurging && (
+                        <span className="mt-2 inline-block rounded-full bg-orange-100 border border-orange-300 px-2.5 py-0.5 text-[10px] font-bold text-orange-700">
+                          🔥 2x surge — {(slot as any).demand} booked
+                        </span>
+                      )}
                       {selectedSlot === slot.time && (
                         <div className="mt-3 flex items-center gap-1 text-xs font-medium text-primary">
                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 6L9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -291,10 +296,13 @@ function BookingPage() {
                           className={`rounded-xl border px-3 py-2.5 text-center text-xs font-medium transition ${
                             selectedSlot === slot.time
                               ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                              : (slot as any).isSurging
+                              ? "border-orange-300 bg-orange-50 text-orange-800 hover:bg-orange-100"
                               : "border-border hover:border-primary/50 hover:bg-accent/30 text-foreground"
                           }`}
                         >
-                          {slot.display}
+                          <span className="block">{slot.display}</span>
+                          {(slot as any).isSurging && <span className="block text-[9px] text-orange-600 mt-0.5">2x</span>}
                         </button>
                       ))}
                     </div>
