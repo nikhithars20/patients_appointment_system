@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.database import close_client
+from app.database import close_client, ensure_indexes
 from app.services.patient_service import (
     get_all_patients_ranked,
     get_patient_detail,
@@ -23,6 +23,16 @@ from app.services.calendar_service import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Create indexes + pre-warm cache on startup
+    import threading
+    def warm():
+        try:
+            ensure_indexes()
+            get_all_patients_ranked(limit=1)
+            get_weekly_calendar()
+        except Exception:
+            pass
+    threading.Thread(target=warm, daemon=True).start()
     yield
     close_client()
 

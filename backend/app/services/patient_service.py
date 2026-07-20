@@ -10,7 +10,7 @@ from app.database import get_db
 # Module-level cache for computed patient data
 _patient_cache = None  # type: Optional[Dict[str, Any]]
 _cache_timestamp = None  # type: Optional[datetime]
-CACHE_TTL_SECONDS = 60  # Refresh every 60s
+CACHE_TTL_SECONDS = 300  # Refresh every 5 minutes (was 60s)
 
 # Time range cutoffs (in days)
 TIME_RANGES = {
@@ -70,9 +70,17 @@ def _build_patient_cache():
 
     db = get_db()
 
-    # Fetch all appointments (include createdAt for time-range breakdown, consultant for preferred consultant)
+    # Only query the 3 active centers
+    from bson import ObjectId as _OID
+    CENTERS = [
+        _OID("688092ed7110183bb855bbb7"),  # Indiranagar
+        _OID("68468dd74aa11d735edd5d64"),  # Whitefield
+        _OID("6825aaa0d6f864397d730519"),  # HSR Layout
+    ]
+
+    # Fetch all appointments from the 3 centers
     all_appointments = list(db.appointments.find(
-        {"patient": {"$exists": True, "$ne": None}},
+        {"patient": {"$exists": True, "$ne": None}, "center": {"$in": CENTERS}},
         {"patient": 1, "appointmentStartTime": 1, "event": 1, "createdAt": 1, "consultant": 1}
     ))
 
@@ -172,7 +180,7 @@ def _build_patient_cache():
     chunk_size = 5000
     for i in range(0, len(oid_list), chunk_size):
         chunk = oid_list[i:i + chunk_size]
-        for user in db.users.find({"_id": {"$in": chunk}}):
+        for user in db.users.find({"_id": {"$in": chunk}}, {"profileData.firstName": 1, "profileData.lastName": 1, "name": 1, "email": 1, "phone": 1}):
             users_map[str(user["_id"])] = user
 
     # Batch-fetch consultant names for preferred consultant feature

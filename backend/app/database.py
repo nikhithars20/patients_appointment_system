@@ -23,3 +23,22 @@ def close_client():
     if _client:
         _client.close()
         _client = None
+
+
+def ensure_indexes():
+    """Create indexes for faster queries. Safe to call multiple times."""
+    db = get_db()
+    # Appointments: most queried collection
+    db.appointments.create_index("patient")
+    db.appointments.create_index("consultant")
+    db.appointments.create_index("center")
+    db.appointments.create_index("appointmentStartTime")
+    db.appointments.create_index("createdAt")
+    db.appointments.create_index([("patient", 1), ("appointmentStartTime", 1)])
+    db.appointments.create_index([("consultant", 1), ("appointmentStartTime", 1)])
+    # Events
+    db.events.create_index([("eventType", 1), ("host", 1), ("isActive", 1)])
+    # Users
+    db.users.create_index("userType")
+    # Preferred timing
+    db.preferredTimingSlots.create_index([("user", 1), ("isActive", 1)])

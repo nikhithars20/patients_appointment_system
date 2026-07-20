@@ -7,19 +7,26 @@ from bson import ObjectId
 from app.database import get_db
 
 IST_OFFSET = timedelta(hours=5, minutes=30)
-OVERLAP_THRESHOLD = 3  # 3+ patients = surge pricing
+OVERLAP_THRESHOLD = 2  # 2+ patients same consultant + same time = surge
 SURGE_MULTIPLIER = 3   # 3x price
+
+# Only these 3 centers — reduce noise
+ACTIVE_CENTERS = [
+    ObjectId("688092ed7110183bb855bbb7"),  # Indiranagar
+    ObjectId("68468dd74aa11d735edd5d64"),  # Whitefield
+    ObjectId("6825aaa0d6f864397d730519"),  # HSR Layout
+]
 
 # Module-level cache for calendar data
 _cal_cache = None
 _cal_cache_ts = None
-CAL_CACHE_TTL = 120  # 2 minutes
+CAL_CACHE_TTL = 300
 
 
 def get_centers():
-    """Get all active centers."""
+    """Get only the 3 active centers."""
     db = get_db()
-    centers = list(db.centers.find({"isActive": True}, {"name": 1, "address": 1}))
+    centers = list(db.centers.find({"_id": {"$in": ACTIVE_CENTERS}}, {"name": 1, "address": 1}))
     return [{"centerId": str(c["_id"]), "name": c.get("name", "Unknown")} for c in centers]
 
 
@@ -33,6 +40,8 @@ def _build_calendar_cache(center_id=None, consultant_id=None):
     query = {
         "appointmentStartTime": {"$exists": True, "$ne": None},
         "status": {"$in": ["CONFIRMED", "PAID", "SCHEDULED", "COMPLETED"]},
+        "center": {"$in": ACTIVE_CENTERS},  # Only 3 centers
+        "consultant": {"$exists": True, "$ne": None},  # Must have consultant
     }
     if center_id:
         try:
@@ -47,17 +56,21 @@ def _build_calendar_cache(center_id=None, consultant_id=None):
 
     appointments = list(db.appointments.find(query, {
         "patient": 1, "consultant": 1, "center": 1, "treatment": 1,
-        "appointmentStartTime": 1, "appointmentEndTime": 1, "status": 1,
+        "appointmentStartTime": 1, "appointmentEndTime": 1, "status": 1, "createdAt": 1,
+        "invoice": 1,
     }))
 
     # Batch-fetch user names
     patient_ids = set()
     consultant_ids_set = set()
+    invoice_ids = set()
     for a in appointments:
         if a.get("patient"):
             patient_ids.add(a["patient"] if isinstance(a["patient"], ObjectId) else ObjectId(str(a["patient"])))
         if a.get("consultant"):
             consultant_ids_set.add(a["consultant"] if isinstance(a["consultant"], ObjectId) else ObjectId(str(a["consultant"])))
+        if a.get("invoice"):
+            invoice_ids.add(a["invoice"] if isinstance(a["invoice"], ObjectId) else ObjectId(str(a["invoice"])))
 
     all_user_ids = list(patient_ids | consultant_ids_set)
     users_map = {}
@@ -80,6 +93,14 @@ def _build_calendar_cache(center_id=None, consultant_id=None):
     for svc in db.services.find({"_id": {"$in": list(treatment_ids)}}, {"price": 1, "name": 1}):
         prices_map[str(svc["_id"])] = {"price": svc.get("price", 0), "name": svc.get("name", "")}
 
+    # Batch-fetch invoices to get actual prices paid
+    invoice_prices = {}  # appointment invoice_id -> amount
+    inv_list = list(invoice_ids)
+    for i in range(0, len(inv_list), chunk_size):
+        chunk = inv_list[i:i + chunk_size]
+        for inv in db.invoices.find({"_id": {"$in": chunk}}, {"amount": 1}):
+            invoice_prices[str(inv["_id"])] = inv.get("amount", 0) or 0
+
     # Build events and detect overlaps
     slot_groups = defaultdict(list)
     events = []
@@ -101,7 +122,9 @@ def _build_calendar_cache(center_id=None, consultant_id=None):
         cons_id = str(a.get("consultant", ""))
         treatment_id = str(a.get("treatment", ""))
 
-        base_price = prices_map.get(treatment_id, {}).get("price", 0)
+        # Price: from invoice first, fallback to service, fallback to ₹1000
+        invoice_id = str(a.get("invoice", ""))
+        base_price = invoice_prices.get(invoice_id, 0) or prices_map.get(treatment_id, {}).get("price", 0) or 1000
         treatment_name = prices_map.get(treatment_id, {}).get("name", "")
 
         event = {
@@ -121,13 +144,16 @@ def _build_calendar_cache(center_id=None, consultant_id=None):
             "surgePrice": base_price,
             "surgeMultiplier": 1,
             "isOverlapping": False,
+            "bookedAt": a.get("createdAt", 0),
+            "bookedFirst": False,
         }
         events.append(event)
-        slot_groups[(day_str, time_slot, cons_id)].append(event)
 
-    # Apply surge pricing — per slot, rank patients by attendance
-    # Top patient (most sessions) = priority (normal price)
-    # Others = surge price (3x)
+        # Track by CONSULTANT + TIME — same consultant same time = real overlap
+        if cons_id and cons_id != "None" and cons_id != "":
+            slot_groups[(day_str, time_slot, cons_id)].append(event)
+
+    # Apply surge: 2+ patients booked same consultant at same time = 3x
     overlap_slots = []
     for (day, time, cons), group in slot_groups.items():
         if len(group) >= OVERLAP_THRESHOLD:
@@ -138,14 +164,25 @@ def _build_calendar_cache(center_id=None, consultant_id=None):
                 if pid not in patient_total_counts:
                     patient_total_counts[pid] = sum(1 for e in events if e["patientId"] == pid)
 
+            # Find who booked first (earliest createdAt)
+            group_by_booking = sorted(group, key=lambda ev: ev.get("bookedAt") or float("inf"))
+            if group_by_booking and group_by_booking[0].get("bookedAt"):
+                group_by_booking[0]["bookedFirst"] = True
+
             # Sort group by attendance (highest first)
             group_sorted = sorted(group, key=lambda ev: patient_total_counts.get(ev["patientId"], 0), reverse=True)
+
+            # Calculate attendance percentage per patient in this slot
+            total_sessions_in_slot = sum(patient_total_counts.get(ev["patientId"], 0) for ev in group_sorted)
 
             # Top patient = priority (normal price), rest = surge
             for rank, ev in enumerate(group_sorted):
                 ev["isOverlapping"] = True
                 ev["overlapCount"] = len(group)
                 ev["slotRank"] = rank + 1
+                patient_sessions = patient_total_counts.get(ev["patientId"], 0)
+                ev["attendanceSessions"] = patient_sessions
+                ev["attendancePercent"] = round((patient_sessions / total_sessions_in_slot * 100) if total_sessions_in_slot > 0 else 0)
                 if rank == 0:
                     # Priority patient — keeps normal price
                     ev["surgeMultiplier"] = 1
