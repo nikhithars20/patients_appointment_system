@@ -226,14 +226,55 @@ def get_available_slots(consultant_id, patient_id=None):
         })
         suggestions = suggestions[:4]
 
+    # Proactive surge: count how many patients are at each time slot today/upcoming
+    # This tells the booking user "this slot is crowded — 2x price"
+    slot_demand = {}  # time -> count of patients at that time across all consultants
+    all_appts_at_time = list(db.appointments.find({
+        "appointmentStartTime": {"$exists": True, "$ne": None},
+        "status": {"$in": ["CONFIRMED", "PAID", "SCHEDULED"]},
+    }, {"appointmentStartTime": 1}))
+    for appt in all_appts_at_time:
+        ast = appt.get("appointmentStartTime")
+        if ast and hasattr(ast, "strftime"):
+            t = ast.strftime("%H:%M")
+            # Convert to military for matching
+            h, m = int(t.split(":")[0]), int(t.split(":")[1])
+            mil = f"{h:02d}{m:02d}"
+            slot_demand[mil] = slot_demand.get(mil, 0) + 1
+
+    # Add surge info to each free slot
+    SURGE_THRESHOLD = 2
+    SURGE_MULT = 2
+    enriched_free_slots = []
+    for s in free_slots:
+        demand = slot_demand.get(s["time"], 0)
+        is_surging = demand >= SURGE_THRESHOLD
+        enriched_free_slots.append({
+            "time": s["time"],
+            "display": s["display"],
+            "demand": demand,
+            "isSurging": is_surging,
+            "surgeMultiplier": SURGE_MULT if is_surging else 1,
+            "label": f"High demand ({demand} booked)" if is_surging else "Available",
+        })
+
+    # Also enrich suggestions with surge info
+    for sg in suggestions:
+        demand = slot_demand.get(sg["time"], 0)
+        sg["demand"] = demand
+        sg["isSurging"] = demand >= SURGE_THRESHOLD
+        sg["surgeMultiplier"] = SURGE_MULT if demand >= SURGE_THRESHOLD else 1
+
     return {
         "consultantId": consultant_id,
         "suggestions": suggestions,
-        "allFreeSlots": [{"time": s["time"], "display": s["display"]} for s in free_slots],
+        "allFreeSlots": enriched_free_slots,
         "availabilityWindows": available_windows,
         "totalFreeSlots": len(free_slots),
         "patientPreferredTime": _military_to_ist_12h(patient_preferred) if patient_preferred else None,
         "patientRequestedSlots": _get_patient_preferred_slots(db, patient_id) if patient_id else [],
+        "surgeThreshold": SURGE_THRESHOLD,
+        "surgeMultiplier": SURGE_MULT,
     }
 
 
