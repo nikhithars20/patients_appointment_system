@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.output/
+.git
+.env
+.DS_Store
+bun.lock

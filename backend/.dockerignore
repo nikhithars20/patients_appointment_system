@@ -1,0 +1,11 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+.git
+mcp_server.py
+frequent_patients_report.py
+frequent_patients.json
+FRONTEND_PROMPT.md
+IMPLEMENTATION_DOC.md
