@@ -20,18 +20,16 @@ type Patient = {
   prediction: string;
   occupancyShare: number;
   shareOfSlot: number;
-  futureBookings?: number;
-  futureOccupancyShare?: number;
   bookings?: number;
   isCompliance?: boolean;
 };
 type TopCustomer = { patientId: string; patientName: string; consultantName: string; attendanceRate: number; paidCount: number; cancelledCount: number; paidAmount: number; slotTotal: number; slotAttended: number; slotAttendanceRate: number; bookings: number; prediction: string; isCompliant: boolean };
-type CustomerCell = { patients: Patient[]; count: number; totalBookings: number; numerator: number; denominator: number; futureNumerator: number; futureDenominator: number; occupancyPct: number; futureOccupancyPct: number; futureCount: number; topCustomer: TopCustomer | null; scheduled: boolean; freeConsultants: number };
+type CustomerCell = { patients: Patient[]; count: number; totalBookings: number; numerator: number; denominator: number; occupancyPct: number; topCustomer: TopCustomer | null; scheduled: boolean; freeConsultants: number };
 type Row = { time: string; display: string; cells: Record<string, CustomerCell> };
 
 type ConsCustomer = { patientId: string; patientName: string; bookings: number; attendanceRate: number };
-type ConsEntry = { consultantId: string; name: string; isFree: boolean; occupancyPct: number; futureOccupancyPct: number; isFutureFree: boolean; customerName: string | null; customers: ConsCustomer[] };
-type ConsCell = { freeCount: number; totalCount: number; numerator: number; denominator: number; futureNumerator: number; futureDenominator: number; occupancyPct: number; futureOccupancyPct: number; scheduled: boolean; recommended: { consultantId: string; name: string; occupancyPct: number } | null; consultants: ConsEntry[] };
+type ConsEntry = { consultantId: string; name: string; isFree: boolean; occupancyPct: number; customerName: string | null; customers: ConsCustomer[] };
+type ConsCell = { freeCount: number; totalCount: number; numerator: number; denominator: number; occupancyPct: number; scheduled: boolean; recommended: { consultantId: string; name: string; occupancyPct: number } | null; consultants: ConsEntry[] };
 type ConsRow = { time: string; display: string; cells: Record<string, ConsCell> };
 
 type Day = { date: string; dayName: string; dayShort: string; dayNumber: number };
@@ -62,7 +60,6 @@ function CalendarPage() {
   const [weekOffset, setWeekOffset] = useState(0);
   const [window, setWindow] = useState(14);
   const [view, setView] = useState<"customer" | "consultant">("customer");
-  const [timeframe, setTimeframe] = useState<"past" | "future">("past");  // past = last N days, future = next N days
   const [selectedCell, setSelectedCell] = useState<{ time: string; day: string } | null>(null);
   const [selectedRow, setSelectedRow] = useState<string | null>(null);   // time key -> whole-row summary
   const [selectedDay, setSelectedDay] = useState<number | null>(null);   // weekday idx -> whole-day summary
@@ -112,16 +109,15 @@ function CalendarPage() {
   const days = data?.week?.days ?? [];
 
   // Overall aggregate % per row (a timing across all days) and per day (all timings)
-  const fut = timeframe === "future";
   const rowPct: Record<string, number> = {};
   schedule.forEach((r) => {
     let n = 0, den = 0;
-    days.forEach((_, i) => { const c = r.cells[String(i)]; n += fut ? c.futureNumerator : c.numerator; den += fut ? c.futureDenominator : c.denominator; });
+    days.forEach((_, i) => { const c = r.cells[String(i)]; n += c.numerator; den += c.denominator; });
     rowPct[r.time] = den ? Math.min(Math.round((n / den) * 100), 100) : 0;
   });
   const dayPct: number[] = days.map((_, i) => {
     let n = 0, den = 0;
-    schedule.forEach((r) => { const c = r.cells[String(i)]; n += fut ? c.futureNumerator : c.numerator; den += fut ? c.futureDenominator : c.denominator; });
+    schedule.forEach((r) => { const c = r.cells[String(i)]; n += c.numerator; den += c.denominator; });
     return den ? Math.min(Math.round((n / den) * 100), 100) : 0;
   });
 
@@ -150,24 +146,20 @@ function CalendarPage() {
     days.forEach((d, i) => {
       const cell = cRow.cells[String(i)];
       const con = conRow?.cells[String(i)];
-      num += fut ? cell.futureNumerator : cell.numerator;
-      den += fut ? cell.futureDenominator : cell.denominator;
+      num += cell.numerator; den += cell.denominator;
       cell.patients.forEach((p) => {
-        const bk = fut ? (p.futureBookings ?? 0) : (p.bookings ?? 0);
-        if (bk <= 0) return;   // only customers active in THIS timeframe
         const e = patients.get(p.patientId) ?? { name: p.patientName, bookings: 0 };
-        e.bookings += bk; patients.set(p.patientId, e);
+        e.bookings += p.bookings ?? 1; patients.set(p.patientId, e);
         const cd = custDayMap.get(p.patientId) ?? { name: p.patientName, total: 0, days: [] };
-        cd.total += bk;
-        cd.days.push({ dayShort: d.dayName.slice(0, 3), bookings: bk });
+        cd.total += p.bookings ?? 1;
+        cd.days.push({ dayShort: d.dayName.slice(0, 3), bookings: p.bookings ?? 1 });
         custDayMap.set(p.patientId, cd);
       });
       perDay.push({
         day: String(i), dayName: d.dayName,
-        occ: fut ? cell.futureOccupancyPct : cell.occupancyPct,
-        free: (con?.consultants ?? []).filter((c) => (fut ? c.isFutureFree : c.isFree)).length,
-        freeNames: (con?.consultants ?? []).filter((c) => (fut ? c.isFutureFree : c.isFree)).map((c) => c.name),
-        custs: cell.patients.filter((p) => (fut ? (p.futureBookings ?? 0) : (p.bookings ?? 0)) > 0).map((p) => ({ name: p.patientName, bookings: fut ? (p.futureBookings ?? 1) : (p.bookings ?? 1) })),
+        occ: cell.occupancyPct, free: con?.freeCount ?? 0,
+        freeNames: (con?.consultants ?? []).filter((c) => c.isFree).map((c) => c.name),
+        custs: cell.patients.map((p) => ({ name: p.patientName, bookings: p.bookings ?? 1 })),
       });
     });
     const custList = [...patients.values()].sort((a, b) => b.bookings - a.bookings);
@@ -184,15 +176,12 @@ function CalendarPage() {
     const perSlot: { time: string; occ: number }[] = [];
     schedule.forEach((r) => {
       const cell = r.cells[String(selectedDay)];
-      num += fut ? cell.futureNumerator : cell.numerator;
-      den += fut ? cell.futureDenominator : cell.denominator;
+      num += cell.numerator; den += cell.denominator;
       cell.patients.forEach((p) => {
-        const bk = fut ? (p.futureBookings ?? 0) : (p.bookings ?? 0);
-        if (bk <= 0) return;
         const e = patients.get(p.patientId) ?? { name: p.patientName, bookings: 0 };
-        e.bookings += bk; patients.set(p.patientId, e);
+        e.bookings += p.bookings ?? 1; patients.set(p.patientId, e);
       });
-      perSlot.push({ time: r.display, occ: fut ? cell.futureOccupancyPct : cell.occupancyPct });
+      perSlot.push({ time: r.display, occ: cell.occupancyPct });
     });
     const custList = [...patients.values()].sort((a, b) => b.bookings - a.bookings);
     return { dayName: days[selectedDay]?.dayName ?? "", occ: den ? Math.min(Math.round((num / den) * 100), 100) : 0, num, den, custList, perSlot };
@@ -226,15 +215,10 @@ function CalendarPage() {
 
         {/* Filters — right */}
         <div className="ml-auto flex items-center gap-2">
-          {/* Past / Future toggle */}
-          <div className="flex rounded-full bg-neutral-100 p-0.5" title="Switch between last-N-days and next-N-days occupancy">
-            <button onClick={() => setTimeframe("past")} className={`flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-full transition ${timeframe === "past" ? "bg-white text-neutral-900 shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}>← Past</button>
-            <button onClick={() => setTimeframe("future")} className={`flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-full transition ${timeframe === "future" ? "bg-[#DDFE71] text-[#0d0d0f] shadow-sm" : "text-neutral-500 hover:text-neutral-900"}`}>Future →</button>
-          </div>
           <select value={window} onChange={(e) => setWindow(Number(e.target.value))} className="rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 outline-none">
-            <option value={14}>{timeframe === "future" ? "next 14 days" : "last 14 days"}</option>
-            <option value={30}>{timeframe === "future" ? "next 30 days" : "last 30 days"}</option>
-            <option value={60}>{timeframe === "future" ? "next 60 days" : "last 60 days"}</option>
+            <option value={14}>last 14 days</option>
+            <option value={30}>last 30 days</option>
+            <option value={60}>last 60 days</option>
           </select>
           <select value={centerId} onChange={(e) => { setCenterId(e.target.value); setSelectedCell(null); }} className="rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 outline-none">
             <option value="">All Centers</option>
@@ -288,18 +272,11 @@ function CalendarPage() {
 
                       if (view === "customer") {
                         const cell = (row as Row).cells[dayKey];
-                        const cOcc = fut ? cell?.futureOccupancyPct : cell?.occupancyPct;
-                        const cNum = fut ? cell?.futureNumerator : cell?.numerator;
-                        const cCap = fut ? cell?.futureDenominator : cell?.denominator;
-                        const booked = cell && cNum > 0;
-                        const open = cell && !booked && cCap > 0;
+                        const booked = cell && cell.count > 0;
+                        const open = cell && cell.count === 0 && cell.scheduled;
                         const has = booked || open;
-                        const oc = booked ? occColor(cOcc) : null;
-                        // Past → the compliance top customer; Future → the customer with most future bookings here
-                        const futTop = fut
-                          ? [...(cell?.patients ?? [])].filter((p) => (p.futureBookings ?? 0) > 0).sort((a, b) => (b.futureBookings ?? 0) - (a.futureBookings ?? 0))[0]
-                          : null;
-                        const moreCount = fut ? cell.futureCount - 1 : cell.count - 1;
+                        const oc = booked ? occColor(cell.occupancyPct) : null;
+                        const tc = cell?.topCustomer;
                         return (
                           <td
                             key={d.date}
@@ -308,28 +285,20 @@ function CalendarPage() {
                           >
                             {booked && oc && (
                               <>
-                                <span className="absolute left-1 top-1 rounded px-1 py-0.5 text-[9px] font-bold" style={{ background: oc.bg, color: oc.fg }} title={fut ? "Future occupancy (next N days)" : "Past occupancy (last N days)"}>{fut ? `${cOcc}%→` : `${cOcc}%`}</span>
+                                <span className="absolute left-1 top-1 rounded px-1 py-0.5 text-[9px] font-bold" style={{ background: oc.bg, color: oc.fg }}>{cell.occupancyPct}%</span>
                                 <div className="mt-4 flex flex-col gap-0.5">
-                                  {fut ? (
-                                    futTop && (
-                                      <div className="rounded px-2 py-1 text-[11px] font-semibold truncate flex items-center gap-1 bg-sky-50 text-sky-700" title={`${futTop.patientName} — ${futTop.futureBookings} upcoming booking(s) at this slot`}>
-                                        <span className="truncate">{futTop.patientName}{(futTop.futureBookings ?? 0) > 1 ? ` ×${futTop.futureBookings}` : ""}</span>
-                                      </div>
-                                    )
-                                  ) : (
-                                    cell.topCustomer && (
-                                      <div className="rounded px-2 py-1 text-[11px] font-semibold truncate flex items-center gap-1" style={{ background: predColor(cell.topCustomer.prediction).bg, color: predColor(cell.topCustomer.prediction).fg }} title={`${cell.topCustomer.patientName} — attended ${cell.topCustomer.slotAttended}/${cell.topCustomer.slotTotal} at this slot (${cell.topCustomer.slotAttendanceRate}%) · ₹${cell.topCustomer.paidAmount.toLocaleString()} paid`}>
-                                        <span className="truncate">{cell.topCustomer.patientName}{cell.topCustomer.bookings > 1 ? ` ×${cell.topCustomer.bookings}` : ""}</span>
-                                      </div>
-                                    )
+                                  {tc && (
+                                    <div className="rounded px-2 py-1 text-[11px] font-semibold truncate flex items-center gap-1" style={{ background: predColor(tc.prediction).bg, color: predColor(tc.prediction).fg }} title={`${tc.patientName} — attended ${tc.slotAttended}/${tc.slotTotal} at this slot (${tc.slotAttendanceRate}%) · ₹${tc.paidAmount.toLocaleString()} paid`}>
+                                      <span className="truncate">{tc.patientName}{tc.bookings > 1 ? ` ×${tc.bookings}` : ""}</span>
+                                    </div>
                                   )}
-                                  {moreCount > 0 && <span className="text-[10px] font-bold text-neutral-400 px-1">+{moreCount} more</span>}
+                                  {cell.count > 1 && <span className="text-[10px] font-bold text-neutral-400 px-1">+{cell.count - 1} more</span>}
                                 </div>
                               </>
                             )}
                             {open && (
                               <>
-                                <span className={`absolute left-1 top-1 rounded px-1 py-0.5 text-[9px] font-bold ${fut ? "bg-sky-50 text-sky-700" : "bg-[#dcfce7] text-[#166534]"}`}>{fut ? "0%→" : "0%"}</span>
+                                <span className="absolute left-1 top-1 rounded px-1 py-0.5 text-[9px] font-bold bg-[#dcfce7] text-[#166534]">0%</span>
                                 <div className="mt-4 flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
                                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                                   Open · {cell.freeConsultants} free
@@ -341,12 +310,8 @@ function CalendarPage() {
                       } else {
                         const cell = (row as ConsRow).cells[dayKey];
                         const has = cell && cell.scheduled;
-                        const cOcc = fut ? cell?.futureOccupancyPct : cell?.occupancyPct;
-                        const oc = has ? occColor(cOcc) : null;
-                        // free consultants for THIS timeframe (list already sorted future-asc then past-asc)
-                        const freeList = (cell?.consultants ?? []).filter((c) => (fut ? c.isFutureFree : c.isFree));
-                        const recPick = freeList[0];
-                        const recOcc = recPick ? (fut ? recPick.futureOccupancyPct : recPick.occupancyPct) : 0;
+                        const oc = has ? occColor(cell.occupancyPct) : null;
+                        const rec = cell?.recommended;
                         return (
                           <td
                             key={d.date}
@@ -355,17 +320,17 @@ function CalendarPage() {
                           >
                             {has && oc && (
                               <>
-                                <span className="absolute left-1 top-1 rounded px-1 py-0.5 text-[9px] font-bold" style={{ background: oc.bg, color: oc.fg }} title={fut ? "Future occupancy (next N days)" : "Past occupancy (last N days)"}>{fut ? `${cOcc}%→` : `${cOcc}%`}</span>
+                                <span className="absolute left-1 top-1 rounded px-1 py-0.5 text-[9px] font-bold" style={{ background: oc.bg, color: oc.fg }}>{cell.occupancyPct}%</span>
                                 <div className="mt-4 flex flex-col gap-0.5">
-                                  {recPick ? (
-                                    <div className={`rounded px-2 py-1 text-[11px] font-semibold truncate flex items-center gap-1 ${fut ? "bg-sky-50 text-sky-800" : "bg-emerald-50 text-emerald-800"}`} title={`${recPick.name} — ${recOcc}% occupied, most spare capacity`}>
-                                      <span className="truncate">{recPick.name}</span>
-                                      <span className={`ml-auto ${fut ? "text-sky-600" : "text-emerald-600"}`}>{recOcc}%</span>
+                                  {rec ? (
+                                    <div className="rounded px-2 py-1 text-[11px] font-semibold truncate flex items-center gap-1 bg-emerald-50 text-emerald-800" title={`${rec.name} — ${rec.occupancyPct}% occupied, most spare capacity`}>
+                                      <span className="truncate">{rec.name}</span>
+                                      <span className="ml-auto text-emerald-600">{rec.occupancyPct}%</span>
                                     </div>
                                   ) : (
                                     <div className="rounded px-2 py-1 text-[11px] font-semibold bg-red-50 text-red-700 text-center">Full</div>
                                   )}
-                                  <span className="text-[10px] font-bold text-neutral-400 px-1">{freeList.length}/{cell.totalCount} free</span>
+                                  <span className="text-[10px] font-bold text-neutral-400 px-1">{cell.freeCount}/{cell.totalCount} free</span>
                                 </div>
                               </>
                             )}
@@ -395,23 +360,16 @@ function CalendarPage() {
 
               <div className="flex-1 overflow-y-auto min-h-0 p-4">
                 {view === "customer" ? (
-                  !selectedCustomerCell || selectedCustomerCell.patients.length === 0 ? (
+                  !selectedCustomerCell || selectedCustomerCell.count === 0 ? (
                     <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-center">
                       <p className="text-2xl font-bold text-emerald-700">Open</p>
                       <p className="text-xs text-emerald-600 mt-1">{selectedCustomerCell?.freeConsultants ?? 0} consultant(s) free — bookable slot</p>
                     </div>
                   ) : (
                     <>
-                      {/* BOTH percentages: past (last N days) and future (next N days) */}
-                      <div className="mb-4 flex flex-col gap-1">
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-3xl font-bold text-neutral-900">←{selectedCustomerCell.occupancyPct}%</span>
-                          <span className="text-[13px] text-neutral-500">past · {selectedCustomerCell.numerator} ÷ {selectedCustomerCell.denominator}</span>
-                        </div>
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-xl font-bold text-sky-600">{selectedCustomerCell.futureOccupancyPct}%→</span>
-                          <span className="text-[13px] text-neutral-500">future · {selectedCustomerCell.futureNumerator} ÷ {selectedCustomerCell.futureDenominator}</span>
-                        </div>
+                      <div className="mb-4 flex items-baseline gap-2">
+                        <span className="text-3xl font-bold text-neutral-900">{selectedCustomerCell.occupancyPct}%</span>
+                        <span className="text-[13px] text-neutral-500">{selectedCustomerCell.numerator} bookings ÷ {selectedCustomerCell.denominator} available</span>
                       </div>
                       <div className="space-y-1.5">
                         {selectedCustomerCell.patients.map((p, i) => {
@@ -425,16 +383,14 @@ function CalendarPage() {
                               <div className="flex-1 min-w-0">
                                 <p className="text-[13px] font-semibold text-neutral-900 truncate">
                                   {p.patientName}{p.bookings && p.bookings > 1 ? ` ×${p.bookings}` : ""}
-                                  {(p.futureBookings ?? 0) > 0 && <span className="ml-1 text-[9px] font-bold text-sky-600">· future ×{p.futureBookings}</span>}
                                 </p>
                                 <p className="text-[11px] text-neutral-500 truncate">{p.consultantName} · {p.cancellationRate}% cancels</p>
-                                {/* share of the slot's occupancy: past (bar) + future */}
+                                {/* share of the slot's occupancy */}
                                 <div className="mt-1.5 flex items-center gap-1.5">
                                   <div className="flex-1 h-1.5 rounded-full bg-neutral-100 overflow-hidden">
                                     <div className="h-full rounded-full" style={{ width: `${p.shareOfSlot}%`, background: c.fg }} />
                                   </div>
-                                  <span className="text-[10px] font-bold shrink-0" style={{ color: c.fg }}>←{p.occupancyShare}%</span>
-                                  {(p.futureBookings ?? 0) > 0 && <span className="text-[10px] font-bold shrink-0 text-sky-600">{p.futureOccupancyShare}%→</span>}
+                                  <span className="text-[10px] font-bold shrink-0" style={{ color: c.fg }}>{p.occupancyShare}%</span>
                                 </div>
                               </div>
                               <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold self-start" style={{ background: c.bg, color: c.fg }}>
@@ -451,39 +407,22 @@ function CalendarPage() {
                     <p className="text-neutral-400 text-sm">No consultants working this slot.</p>
                   ) : (
                     <>
-                      <div className="mb-4 flex flex-col gap-1">
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-3xl font-bold text-neutral-900">←{selectedConsCell.occupancyPct}%</span>
-                          <span className="text-[13px] text-neutral-500">past · {selectedConsCell.numerator} ÷ {selectedConsCell.denominator}</span>
-                        </div>
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-xl font-bold text-sky-600">{selectedConsCell.futureOccupancyPct}%→</span>
-                          <span className="text-[13px] text-neutral-500">future · {selectedConsCell.futureNumerator} ÷ {selectedConsCell.futureDenominator}</span>
-                        </div>
+                      <div className="mb-4 flex items-baseline gap-2">
+                        <span className="text-3xl font-bold text-neutral-900">{selectedConsCell.occupancyPct}%</span>
+                        <span className="text-[13px] text-neutral-500">{selectedConsCell.numerator} bookings ÷ {selectedConsCell.denominator} available</span>
                       </div>
                       <div className="space-y-1.5">
                         {selectedConsCell.consultants.map((c, i) => (
                           <div key={c.consultantId} className={`rounded-lg border p-3 ${c.isFree ? "border-emerald-200 bg-emerald-50" : "border-neutral-200 bg-neutral-50"}`}>
                             <div className="flex items-center justify-between">
                               <button onClick={() => setSelectedPerson({ type: "consultant", id: c.consultantId, name: c.name })} className="text-sm font-bold text-neutral-800 truncate underline decoration-dotted underline-offset-2 hover:text-[#DDFE71]">{c.name}</button>
-                              <div className="flex items-center gap-1 shrink-0">
-                                <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${c.isFree ? "bg-emerald-200 text-emerald-800" : "bg-red-200 text-red-800"}`}>←{c.isFree ? "FREE" : "FULL"}</span>
-                                <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${c.isFutureFree ? "bg-sky-100 text-sky-700" : "bg-sky-200 text-sky-900"}`}>{c.isFutureFree ? "FREE" : "FULL"}→</span>
-                              </div>
+                              <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full shrink-0 ${c.isFree ? "bg-emerald-200 text-emerald-800" : "bg-red-200 text-red-800"}`}>{c.isFree ? "FREE" : "FULL"}</span>
                             </div>
                             <div className="mt-2 flex items-center gap-2">
-                              <span className="text-[9px] font-bold text-neutral-400 w-3 shrink-0">←</span>
                               <div className="flex-1 h-2 rounded-full bg-neutral-200 overflow-hidden">
                                 <div className="h-full rounded-full" style={{ width: `${c.occupancyPct}%`, background: c.occupancyPct >= 80 ? "#ef4444" : c.occupancyPct >= 50 ? "#f59e0b" : "#22c55e" }} />
                               </div>
-                              <span className="text-[11px] font-bold text-neutral-600 w-9 text-right shrink-0">{c.occupancyPct}%</span>
-                            </div>
-                            <div className="mt-1 flex items-center gap-2">
-                              <span className="text-[9px] font-bold text-sky-400 w-3 shrink-0">→</span>
-                              <div className="flex-1 h-2 rounded-full bg-neutral-200 overflow-hidden">
-                                <div className="h-full rounded-full" style={{ width: `${c.futureOccupancyPct}%`, background: "#0ea5e9" }} />
-                              </div>
-                              <span className="text-[11px] font-bold text-sky-600 w-9 text-right shrink-0">{c.futureOccupancyPct}%</span>
+                              <span className="text-[11px] font-bold text-neutral-600">{c.occupancyPct}%</span>
                             </div>
                             {c.customers.length > 0 && (
                               <div className="mt-2 border-t border-neutral-200 pt-2">
@@ -514,19 +453,19 @@ function CalendarPage() {
               <div className="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
                 <div>
                   <p className="text-[15px] font-bold text-neutral-900">{rowSummary.display}</p>
-                  <p className="text-[13px] text-neutral-500">All days · {fut ? `next ${window}d` : `last ${window}d`}</p>
+                  <p className="text-[13px] text-neutral-500">All days · overall</p>
                 </div>
                 <button onClick={clearSel} className="grid h-7 w-7 place-items-center rounded-full text-neutral-400 hover:bg-neutral-100 text-lg">×</button>
               </div>
               <div className="flex-1 overflow-y-auto min-h-0 p-4">
                 <div className="mb-4 flex items-baseline gap-2">
-                  <span className={`text-3xl font-bold ${fut ? "text-sky-600" : "text-neutral-900"}`}>{fut ? `${rowSummary.occ}%→` : `${rowSummary.occ}%`}</span>
+                  <span className="text-3xl font-bold text-neutral-900">{rowSummary.occ}%</span>
                   <span className="text-[13px] text-neutral-500">{rowSummary.num} bookings ÷ {rowSummary.den} available</span>
                 </div>
 
                 {view === "consultant" ? (
                   <>
-                    <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider mb-2">{fut ? "Future-free" : "Free"} consultants by day (Mon → Sat)</p>
+                    <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider mb-2">Free consultants by day (Mon → Sat)</p>
                     <div className="space-y-2">
                       {rowSummary.perDay.map((d) => (
                         <div key={d.day} className="rounded-lg border border-neutral-200 p-3">
@@ -577,13 +516,13 @@ function CalendarPage() {
               <div className="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
                 <div>
                   <p className="text-[15px] font-bold text-neutral-900">{daySummary.dayName}</p>
-                  <p className="text-[13px] text-neutral-500">All timings · {fut ? `next ${window}d` : `last ${window}d`}</p>
+                  <p className="text-[13px] text-neutral-500">All timings · overall</p>
                 </div>
                 <button onClick={clearSel} className="grid h-7 w-7 place-items-center rounded-full text-neutral-400 hover:bg-neutral-100 text-lg">×</button>
               </div>
               <div className="flex-1 overflow-y-auto min-h-0 p-4">
                 <div className="mb-4 flex items-baseline gap-2">
-                  <span className={`text-3xl font-bold ${fut ? "text-sky-600" : "text-neutral-900"}`}>{fut ? `${daySummary.occ}%→` : `${daySummary.occ}%`}</span>
+                  <span className="text-3xl font-bold text-neutral-900">{daySummary.occ}%</span>
                   <span className="text-[13px] text-neutral-500">{daySummary.num} bookings ÷ {daySummary.den} available</span>
                 </div>
 

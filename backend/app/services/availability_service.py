@@ -377,13 +377,9 @@ def get_weekly_grid(consultant_id=None, center_id=None, division=None, week_offs
     attend_lookback = max(window, 90)
     attend_start_ist = anchor - timedelta(days=attend_lookback)
 
-    # Future window (next `window` days) for forward-looking occupancy
-    future_end_ist = anchor + timedelta(days=window)
-
     window_start_utc = window_start_ist - IST_OFFSET
     attend_start_utc = attend_start_ist - IST_OFFSET
     anchor_utc = anchor - IST_OFFSET
-    future_end_utc = future_end_ist - IST_OFFSET
 
     # Division -> allowed consultant set + the consultant universe for availability
     cwd = get_consultants_with_division()
@@ -411,7 +407,7 @@ def get_weekly_grid(consultant_id=None, center_id=None, division=None, week_offs
     # which rows/slots appear; the selected consultant only narrows the numerator
     # (in pass 2) and the availability denominator.
     query = {
-        "appointmentStartTime": {"$gte": attend_start_utc, "$lt": future_end_utc},
+        "appointmentStartTime": {"$gte": attend_start_utc, "$lt": anchor_utc},
     }
     if center_id:
         try:
@@ -518,15 +514,14 @@ def get_weekly_grid(consultant_id=None, center_id=None, division=None, week_offs
     time_slots_set = set()
     relevant_cons = set()
 
-    # -- Pass 1: collect filtered active bookings (past window + future window) --
-    booked_rows = []          # PAST: (day_idx, minute, pid, cons_id, date)
-    future_booked_rows = []   # FUTURE: same shape
-    raw_time_count = Counter()  # minute_of_day -> PAST active booking count (drives anchors)
+    # -- Pass 1: collect filtered active bookings in the occupancy window --
+    booked_rows = []          # (day_idx, minute, pid, cons_id, date)
+    raw_time_count = Counter()  # minute_of_day -> active booking count (drives anchors)
     for a in appointments:
         start = a.get("appointmentStartTime")
         if not start:
             continue
-        if start < window_start_utc or start >= future_end_utc:
+        if start < window_start_utc or start >= anchor_utc:
             continue
         if a.get("status") not in ACTIVE_STATUSES:
             continue  # cancelled/no-show don't occupy a slot
@@ -545,13 +540,9 @@ def get_weekly_grid(consultant_id=None, center_id=None, division=None, week_offs
 
         minute_of_day = hour * 60 + start_ist.minute
         pid = str(a.get("patient", ""))
-        row = (day_idx, minute_of_day, pid, cons_id, start_ist.date())
-        if start >= anchor_utc:
-            future_booked_rows.append(row)   # next-N-days booking
-        else:
-            booked_rows.append(row)          # last-N-days booking
-            raw_time_count[minute_of_day] += 1
-            relevant_cons.add(cons_id)
+        booked_rows.append((day_idx, minute_of_day, pid, cons_id, start_ist.date()))
+        raw_time_count[minute_of_day] += 1
+        relevant_cons.add(cons_id)
 
     # -- Derive the canonical 45-min slot ladder from the data and fold strays in.
     # Dominant start times become slots; sparse times (e.g. 8:00) snap to the
@@ -645,29 +636,6 @@ def get_weekly_grid(consultant_id=None, center_id=None, division=None, week_offs
         if pid:
             c["patients"][pid] += 1
 
-    # -- Pass 2b: FUTURE bookings (next N days) aggregated the same way --
-    future_cons_slot = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))     # time->day->cid->bookings
-    future_customer_slot = defaultdict(lambda: defaultdict(dict))                     # time->day->pid->info
-    future_booked_by_date = defaultdict(lambda: defaultdict(set))
-    for day_idx, minute_of_day, pid, cons_id, bk_date in future_booked_rows:
-        time_key = _minutes_to_key(snap_to_anchor(minute_of_day))
-        time_slots_set.add(time_key)
-        if selected_con and cons_id != selected_con:
-            continue
-        future_booked_by_date[(time_key, day_idx)][bk_date].add(cons_id)
-        future_cons_slot[time_key][day_idx][cons_id] += 1
-        fc = future_customer_slot[time_key][day_idx].get(pid)
-        if fc is None:
-            future_customer_slot[time_key][day_idx][pid] = {
-                "patientId": pid,
-                "patientName": names.get(pid, "Unknown"),
-                "consultantName": names.get(cons_id, "Unknown"),
-                "cancellationRate": cancellation_rate(pid),
-                "bookings": 1,
-            }
-        else:
-            fc["bookings"] += 1
-
     # ---- Consultant availability (denominator), centre-scoped + status-aware ----
     avail_idx = _build_availability_index(db, center_oid, universe_oids)
 
@@ -678,15 +646,6 @@ def get_weekly_grid(consultant_id=None, center_id=None, division=None, week_offs
     while cur_d <= end_d:
         if cur_d.weekday() <= 5:
             weekday_dates[cur_d.weekday()].append(cur_d)
-        cur_d += timedelta(days=1)
-
-    # actual calendar dates in the FUTURE window, grouped by weekday
-    future_dates = defaultdict(list)
-    cur_d = anchor.date()
-    fend_d = (future_end_ist - timedelta(days=1)).date()
-    while cur_d <= fend_d:
-        if cur_d.weekday() <= 5:
-            future_dates[cur_d.weekday()].append(cur_d)
         cur_d += timedelta(days=1)
 
     def available_consultants_on(day_idx, minute, dt):
@@ -742,32 +701,14 @@ def get_weekly_grid(consultant_id=None, center_id=None, division=None, week_offs
 
             n_occ = len(dates) or 1
 
-            # ---- FUTURE (next N days) capacity + per-consultant bookings ----
-            fdates = future_dates.get(day_idx, [])
-            fbbd = future_booked_by_date.get((time_key, day_idx), {})
-            fcons_here = future_cons_slot[time_key].get(day_idx, {})
-            n_future = len(fdates) or 1
-            future_capacity = 0
-            favail_union = set()
-            for dt in fdates:
-                aset = available_consultants_on(day_idx, minute_of_day, dt)
-                aset |= fbbd.get(dt, set())
-                future_capacity += len(aset)
-                favail_union |= aset
-            future_bookings = sum(fcons_here.values())
-            future_slot_occ = min(round((future_bookings / future_capacity) * 100), 100) if future_capacity > 0 else 0
-
-            # union of everyone relevant across past + future
-            all_cids = avail_union | set(cons_here.keys()) | favail_union | set(fcons_here.keys())
+            all_cids = avail_union | set(cons_here.keys())
 
             # ---- consultant side ----
             slot_consultants = []
             for cid in all_cids:
                 info = cons_here.get(cid)
                 bookings = info["bookings"] if info else 0
-                occ = min(round((bookings / n_occ) * 100), 100)          # PAST %
-                fbk = fcons_here.get(cid, 0)
-                focc = min(round((fbk / n_future) * 100), 100)           # FUTURE %
+                occ = min(round((bookings / n_occ) * 100), 100)
                 cust_list = [
                     {"patientId": p,
                      "patientName": names.get(p, "Unknown"),
@@ -780,14 +721,12 @@ def get_weekly_grid(consultant_id=None, center_id=None, division=None, week_offs
                     "consultantId": cid,
                     "name": names.get(cid, "Unknown"),
                     "occupancyPct": occ,
-                    "futureOccupancyPct": focc,
                     "isFree": occ < 100,
-                    "isFutureFree": focc < 100,
                     "customerName": top_cust,
                     "customers": cust_list[:8],
                 })
-            # Order: most FUTURE-free first (lowest future %), then lowest past %.
-            slot_consultants.sort(key=lambda x: (x["futureOccupancyPct"], x["occupancyPct"]))
+            # Order: free first, then lowest occupancy (most spare capacity first).
+            slot_consultants.sort(key=lambda x: (0 if x["isFree"] else 1, x["occupancyPct"]))
 
             total_count = len(all_cids)               # distinct consultants (for display)
             total_bookings = sum((cons_here[c]["bookings"] for c in cons_here), 0)
@@ -795,19 +734,16 @@ def get_weekly_grid(consultant_id=None, center_id=None, division=None, week_offs
             free_count = sum(1 for c in slot_consultants if c["isFree"])
             recommended = next(
                 ({"consultantId": c["consultantId"], "name": c["name"], "occupancyPct": c["occupancyPct"]}
-                 for c in slot_consultants if c["isFutureFree"]),
+                 for c in slot_consultants if c["isFree"]),
                 None,
             )
             cons_cells[day_str] = {
                 "occupancyPct": slot_occ,
-                "futureOccupancyPct": future_slot_occ,
                 "numerator": total_bookings,
                 "denominator": capacity,
-                "futureNumerator": future_bookings,
-                "futureDenominator": future_capacity,
                 "freeCount": free_count,
                 "totalCount": total_count,
-                "scheduled": capacity > 0 or future_capacity > 0,
+                "scheduled": capacity > 0,
                 "recommended": recommended,
                 "consultants": slot_consultants[:40],
             }
@@ -815,34 +751,9 @@ def get_weekly_grid(consultant_id=None, center_id=None, division=None, week_offs
             # ---- customer side ----
             patients_map = customer_slot[time_key].get(day_idx, {})
             plist = list(patients_map.values())
-            fmap = future_customer_slot[time_key].get(day_idx, {})
-            # annotate past customers with their FUTURE bookings at this slot
-            for p in plist:
-                p["futureBookings"] = fmap.get(p["patientId"], {}).get("bookings", 0)
-            # add future-only customers (booked ahead, no past booking at this slot)
-            existing_ids = {p["patientId"] for p in plist}
-            for fpid, finfo in fmap.items():
-                if fpid in existing_ids:
-                    continue
-                plist.append({
-                    "patientId": fpid,
-                    "patientName": finfo["patientName"],
-                    "consultantName": finfo["consultantName"],
-                    "attendanceRate": attendance_rate(fpid),
-                    "paidCount": paid_count(fpid),
-                    "cancelledCount": cancelled_count(fpid),
-                    "cancellationRate": cancellation_rate(fpid),
-                    "paidAmount": paid_amount(fpid),
-                    "slotTotal": 0, "slotAttended": 0, "slotAttendanceRate": 0,
-                    "isSlotCompliant": False,
-                    "bookings": 0,
-                    "futureBookings": finfo["bookings"],
-                })
-            # Rank: customers with a FUTURE booking sink to the bottom; otherwise by
-            # past share, compliance, attendance, revenue.
+            # Rank by past share, compliance, attendance, revenue.
             plist.sort(
                 key=lambda p: (
-                    0 if p.get("futureBookings", 0) > 0 else 1,
                     p["bookings"],
                     1 if p["isSlotCompliant"] else 0,
                     p["slotAttendanceRate"],
@@ -852,9 +763,6 @@ def get_weekly_grid(consultant_id=None, center_id=None, division=None, week_offs
                 reverse=True,
             )
             for p in plist:
-                p["futureOccupancyShare"] = (
-                    round((p.get("futureBookings", 0) / future_capacity) * 100, 1) if future_capacity > 0 else 0
-                )
                 # colour by per-slot reliability
                 p["prediction"] = (
                     "likely" if p["isSlotCompliant"]
@@ -892,15 +800,11 @@ def get_weekly_grid(consultant_id=None, center_id=None, division=None, week_offs
                 }
             cust_cells[day_str] = {
                 "patients": plist,
-                "count": sum(1 for p in plist if p["bookings"] > 0),  # distinct PAST customers
-                "totalBookings": total_bookings,     # past bookings (= past numerator)
+                "count": sum(1 for p in plist if p["bookings"] > 0),  # distinct customers
+                "totalBookings": total_bookings,
                 "numerator": total_bookings,
                 "denominator": capacity,
                 "occupancyPct": slot_occ,
-                "futureOccupancyPct": future_slot_occ,
-                "futureNumerator": future_bookings,
-                "futureDenominator": future_capacity,
-                "futureCount": sum(1 for p in plist if p.get("futureBookings", 0) > 0),
                 "topCustomer": top_customer,
                 "scheduled": total_count > 0,   # scheduled but 0 patients => OPEN slot
                 "freeConsultants": free_count,  # how many consultants are free to book
@@ -911,7 +815,7 @@ def get_weekly_grid(consultant_id=None, center_id=None, division=None, week_offs
         # Default view: keep a row only if it has a real booking somewhere.
         # When a single consultant is selected: keep ALL slot rows (the full ladder)
         # so every timing stays visible, with their free slots shown as Open.
-        row_has_booking = any(cell["count"] > 0 or cell["futureNumerator"] > 0 for cell in cust_cells.values())
+        row_has_booking = any(cell["count"] > 0 for cell in cust_cells.values())
         keep_row = row_has_booking or bool(consultant_id)
         if not keep_row:
             continue
