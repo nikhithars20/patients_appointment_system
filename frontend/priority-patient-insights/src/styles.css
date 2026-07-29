@@ -62,39 +62,39 @@
 }
 
 :root {
-  --radius: 0.75rem;
-  --background: oklch(1 0 0);
+  --radius: 0.5rem;
+  --background: oklch(0.985 0.002 247.8);
   --foreground: oklch(0.28 0.02 260);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.28 0.02 260);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.28 0.02 260);
-  --primary: oklch(0.58 0.19 258);
-  --primary-foreground: oklch(1 0 0);
+  --primary: oklch(0.946 0.17 120.8);
+  --primary-foreground: oklch(0.28 0.02 260);
   --secondary: oklch(0.97 0.01 250);
   --secondary-foreground: oklch(0.28 0.02 260);
   --muted: oklch(0.97 0.005 250);
   --muted-foreground: oklch(0.5 0.02 260);
-  --accent: oklch(0.95 0.03 255);
-  --accent-foreground: oklch(0.35 0.15 258);
+  --accent: oklch(0.95 0.14 121);
+  --accent-foreground: oklch(0.326 0.033 186.4);
   --destructive: oklch(0.62 0.22 25);
   --destructive-foreground: oklch(1 0 0);
   --border: oklch(0.92 0.005 250);
   --input: oklch(0.92 0.005 250);
-  --ring: oklch(0.58 0.19 258);
-  --chart-1: oklch(0.58 0.19 258);
+  --ring: oklch(0.946 0.17 120.8);
+  --chart-1: oklch(0.946 0.17 120.8);
   --chart-2: oklch(0.68 0.16 150);
   --chart-3: oklch(0.72 0.17 60);
   --chart-4: oklch(0.62 0.22 25);
   --chart-5: oklch(0.6 0.18 300);
-  --sidebar: oklch(0.985 0.003 250);
-  --sidebar-foreground: oklch(0.28 0.02 260);
-  --sidebar-primary: oklch(0.58 0.19 258);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.95 0.03 255);
-  --sidebar-accent-foreground: oklch(0.35 0.15 258);
-  --sidebar-border: oklch(0.92 0.005 250);
-  --sidebar-ring: oklch(0.58 0.19 258);
+  --sidebar: oklch(0.16 0.004 285.9);
+  --sidebar-foreground: oklch(0.92 0.003 250);
+  --sidebar-primary: oklch(0.946 0.17 120.8);
+  --sidebar-primary-foreground: oklch(0.28 0.02 260);
+  --sidebar-accent: oklch(0.241 0.008 285.8);
+  --sidebar-accent-foreground: oklch(0.946 0.17 120.8);
+  --sidebar-border: oklch(0.241 0.008 285.8);
+  --sidebar-ring: oklch(0.946 0.17 120.8);
 }
 
 .dark {
@@ -140,7 +140,7 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    font-family: "Google Sans", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
   }
 }

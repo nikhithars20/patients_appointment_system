@@ -98,23 +98,22 @@ function BookingPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex flex-1 flex-col">
       {/* Header */}
-      <header className="flex h-16 items-center gap-3 border-b border-border bg-card px-3 sm:px-5">
-        <Link to="/" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-accent">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 18l-6-6 6-6" /></svg>
+      <header className="flex h-16 items-center gap-4 border-b border-neutral-200 bg-white px-6">
+        <Link to="/" className="grid h-8 w-8 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 transition">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 18l-6-6 6-6" /></svg>
         </Link>
-        <h1 className="font-['Google_Sans'] text-xl font-normal text-foreground">Book Appointment</h1>
+        <h1 className="text-xl font-bold text-neutral-900">Book Appointment</h1>
         {selectedPatientName && (
-          <span className="ml-3 rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">
-            Patient: {selectedPatientName}
-          </span>
+          <span className="rounded-full bg-[#DDFE71]/25 border border-[#DDFE71]/50 px-3 py-1 text-xs font-semibold text-[#0d0d0f]">Patient: {selectedPatientName}</span>
         )}
+        <div className="ml-auto grid h-9 w-9 place-items-center rounded-full bg-[#7c3aed] text-xs font-bold text-white">NR</div>
       </header>
 
-      <div className="flex flex-1 flex-col md:flex-row">
+      <div className="flex flex-1 overflow-hidden">
         {/* Sidebar */}
-        <aside className="border-b border-border bg-card px-4 py-6 md:w-80 md:shrink-0 md:border-b-0 md:border-r">
+        <aside className="w-72 shrink-0 border-r border-neutral-200 bg-white p-5 overflow-y-auto">
           <div className="space-y-5">
             {/* Patient Name Search */}
             <div className="relative">
@@ -207,7 +206,7 @@ function BookingPage() {
                 <section className="rounded-2xl border-2 border-blue-200 bg-blue-50 p-5">
                   <div className="flex items-center gap-2 mb-3">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-blue-600"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" strokeLinecap="round" /></svg>
-                    <h2 className="font-['Google_Sans'] text-base font-medium text-blue-900">Patient's Preferred Timing</h2>
+                    <h2 className="text-base font-medium text-blue-900">Patient's Preferred Timing</h2>
                     <span className="ml-auto rounded-full bg-blue-100 px-2.5 py-0.5 text-[9px] font-bold text-blue-700">SET BY PATIENT</span>
                   </div>
                   <div className="flex flex-wrap gap-3">
@@ -224,7 +223,7 @@ function BookingPage() {
 
               {/* Suggested Slots */}
               <section>
-                <h2 className="font-['Google_Sans'] text-lg font-medium text-foreground mb-1">Recommended Slots</h2>
+                <h2 className="text-lg font-medium text-foreground mb-1">Recommended Slots</h2>
                 <p className="text-xs text-muted-foreground mb-5">
                   {slotsData?.patientPreferredTime
                     ? `Based on ${selectedPatientName || "patient"}'s booking history — most booked time is highlighted`
@@ -251,7 +250,7 @@ function BookingPage() {
                       <span className="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                         {i === 0 && slot.isPreferred ? "Recommended" : `Option ${i + 1}`}
                       </span>
-                      <span className="mt-3 block font-['Google_Sans'] text-2xl font-medium text-foreground">{slot.display}</span>
+                      <span className="mt-3 block text-2xl font-medium text-foreground">{slot.display}</span>
                       <span className="mt-2 block text-xs text-muted-foreground">{slot.label}</span>
                       {(slot as any).isSurging && (
                         <span className="mt-2 inline-block rounded-full bg-orange-100 border border-orange-300 px-2.5 py-0.5 text-[10px] font-bold text-orange-700">
@@ -315,7 +314,7 @@ function BookingPage() {
                 <section className="rounded-2xl border border-primary/20 bg-primary/5 p-6">
                   <div className="flex items-start justify-between">
                     <div>
-                      <h3 className="font-['Google_Sans'] text-base font-medium text-foreground">Confirm Booking</h3>
+                      <h3 className="text-base font-medium text-foreground">Confirm Booking</h3>
                       <dl className="mt-3 space-y-1 text-sm">
                         <div className="flex gap-2">
                           <dt className="text-muted-foreground">Time:</dt>

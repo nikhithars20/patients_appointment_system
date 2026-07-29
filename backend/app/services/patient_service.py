@@ -61,9 +61,18 @@ def extract_time(value):
         return None
 
 
+# Active centers shown in the dashboard dropdown
+ACTIVE_CENTERS = [
+    ("688092ed7110183bb855bbb7", "Stance Health Indiranagar"),
+    ("68468dd74aa11d735edd5d64", "Stance Health Whitefield"),
+    ("6825aaa0d6f864397d730519", "Stance Health HSR Layout"),
+]
+
+
 def _build_patient_cache():
     """
     Build a complete in-memory index of ALL patients and their appointment stats.
+    Data is kept broken down PER CENTER so the dashboard can filter by centre.
     This runs once and caches for CACHE_TTL_SECONDS.
     """
     global _patient_cache, _cache_timestamp
@@ -72,16 +81,12 @@ def _build_patient_cache():
 
     # Only query the 3 active centers
     from bson import ObjectId as _OID
-    CENTERS = [
-        _OID("688092ed7110183bb855bbb7"),  # Indiranagar
-        _OID("68468dd74aa11d735edd5d64"),  # Whitefield
-        _OID("6825aaa0d6f864397d730519"),  # HSR Layout
-    ]
+    CENTERS = [_OID(cid) for cid, _ in ACTIVE_CENTERS]
 
     # Fetch all appointments from the 3 centers
     all_appointments = list(db.appointments.find(
         {"patient": {"$exists": True, "$ne": None}, "center": {"$in": CENTERS}},
-        {"patient": 1, "appointmentStartTime": 1, "event": 1, "createdAt": 1, "consultant": 1}
+        {"patient": 1, "appointmentStartTime": 1, "event": 1, "createdAt": 1, "consultant": 1, "center": 1}
     ))
 
     # Check if we need events for times
@@ -123,16 +128,26 @@ def _build_patient_cache():
     for key, days in TIME_RANGES.items():
         range_cutoffs_ms[key] = (now - timedelta(days=days)).timestamp() * 1000
 
-    # Group by patient
+    def _new_stats():
+        return {
+            "count": 0, "times": [], "consultants": [],
+            "past1Week": 0, "past2Months": 0, "past3Months": 0, "past6Months": 0,
+        }
+
+    # Group by patient, keeping a per-center breakdown under "centers"
+    # patient_data[pid] = {"centers": {center_id: <stats>}}
     patient_data = {}  # type: Dict[str, Dict]
     for appt in all_appointments:
         pid = str(appt.get("patient"))
+        cid = str(appt.get("center")) if appt.get("center") is not None else "unknown"
         if pid not in patient_data:
-            patient_data[pid] = {
-                "count": 0, "times": [], "consultants": [],
-                "past1Week": 0, "past2Months": 0, "past3Months": 0, "past6Months": 0,
-            }
-        patient_data[pid]["count"] += 1
+            patient_data[pid] = {"centers": {}}
+        centers = patient_data[pid]["centers"]
+        if cid not in centers:
+            centers[cid] = _new_stats()
+        stats = centers[cid]
+
+        stats["count"] += 1
 
         # Count appointments per time range
         created_at = appt.get("createdAt")
@@ -141,14 +156,14 @@ def _build_patient_cache():
                 ts = float(created_at)
                 for key, cutoff_ms in range_cutoffs_ms.items():
                     if ts >= cutoff_ms:
-                        patient_data[pid][key] += 1
+                        stats[key] += 1
             except (TypeError, ValueError):
                 pass
 
         # Track consultant
         cons_id = appt.get("consultant")
         if cons_id:
-            patient_data[pid]["consultants"].append(str(cons_id))
+            stats["consultants"].append(str(cons_id))
 
         start_time = appt.get("appointmentStartTime")
         if not start_time and use_events:
@@ -158,17 +173,10 @@ def _build_patient_cache():
         if start_time:
             time_part = extract_time(start_time)
             if time_part:
-                patient_data[pid]["times"].append(time_part)
-
-    # Sort ALL patients by count descending and assign ranks
-    sorted_patients = sorted(
-        patient_data.items(),
-        key=lambda x: x[1]["count"],
-        reverse=True
-    )
+                stats["times"].append(time_part)
 
     # Batch-fetch ALL users at once (much faster than individual lookups)
-    all_patient_ids = [pid for pid, _ in sorted_patients]
+    all_patient_ids = list(patient_data.keys())
     oid_list = []
     for pid in all_patient_ids:
         try:
@@ -185,8 +193,9 @@ def _build_patient_cache():
 
     # Batch-fetch consultant names for preferred consultant feature
     all_cons_ids = set()
-    for _, pdata in sorted_patients:
-        all_cons_ids.update(pdata.get("consultants", []))
+    for _, pdata in patient_data.items():
+        for stats in pdata["centers"].values():
+            all_cons_ids.update(stats.get("consultants", []))
     cons_oid_list = []
     for cid in all_cons_ids:
         try:
@@ -203,13 +212,71 @@ def _build_patient_cache():
                 cn = u.get("name", "Unknown") or "Unknown"
             consultants_name_map[str(u["_id"])] = cn
 
-    # Build enriched patient list
+    # Store raw grouped data + lookups; assemble per-center views on demand.
+    _patient_cache = {
+        "raw": patient_data,
+        "users_map": users_map,
+        "consultants_name_map": consultants_name_map,
+        "total_appointments": len(all_appointments),
+        "views": {},  # center_id (or "all") -> assembled view
+    }
+    _cache_timestamp = datetime.now()
+    return _patient_cache
+
+
+def _merge_stats(center_stats_list):
+    """Merge a list of per-center stat dicts into one combined stats dict."""
+    merged = {
+        "count": 0, "times": [], "consultants": [],
+        "past1Week": 0, "past2Months": 0, "past3Months": 0, "past6Months": 0,
+    }
+    for s in center_stats_list:
+        merged["count"] += s["count"]
+        merged["times"].extend(s["times"])
+        merged["consultants"].extend(s["consultants"])
+        merged["past1Week"] += s["past1Week"]
+        merged["past2Months"] += s["past2Months"]
+        merged["past3Months"] += s["past3Months"]
+        merged["past6Months"] += s["past6Months"]
+    return merged
+
+
+def _assemble_view(cache, center_id=None):
+    """
+    Build a ranked patient list + summary for a given centre.
+    center_id=None (or "all") merges all active centres.
+    Results are memoized inside the cache under cache["views"].
+    """
+    key = center_id or "all"
+    if key in cache["views"]:
+        return cache["views"][key]
+
+    patient_data = cache["raw"]
+    users_map = cache["users_map"]
+    consultants_name_map = cache["consultants_name_map"]
+
+    # Gather (pid, merged_stats) for the requested centre
+    rows = []
+    for pid, pdata in patient_data.items():
+        centers = pdata["centers"]
+        if key == "all":
+            stats = _merge_stats(list(centers.values()))
+        else:
+            if center_id not in centers:
+                continue  # patient has no appointments at this centre
+            stats = centers[center_id]
+        if stats["count"] == 0:
+            continue
+        rows.append((pid, stats))
+
+    # Sort by count desc and assign ranks
+    rows.sort(key=lambda x: x[1]["count"], reverse=True)
+
     patients_indexed = []  # type: List[Dict]
     all_times_combined = []
 
-    for rank, (pid, data) in enumerate(sorted_patients, 1):
+    for rank, (pid, data) in enumerate(rows, 1):
         user = users_map.get(pid)
-
         name = "Unknown"
         email = ""
         phone = ""
@@ -232,7 +299,6 @@ def _build_patient_cache():
             most_popular_time = "N/A"
             time_count = 0
 
-        # Preferred consultant
         pref_cons_name = "N/A"
         pref_cons_id = ""
         pref_cons_visits = 0
@@ -261,29 +327,26 @@ def _build_patient_cache():
             "past6Months": data["past6Months"],
         })
 
-    # Global summary
     overall_counter = Counter(all_times_combined)
     top_times = overall_counter.most_common(10)
+    total_appts = sum(p["totalAppointments"] for p in patients_indexed)
 
     summary = {
         "totalPatientsInDB": len(patients_indexed),
-        "totalAppointmentsInDB": len(all_appointments),
+        "totalAppointmentsInDB": total_appts,
         "overallPeakTime": top_times[0][0] if top_times else "N/A",
         "overallPeakTimeCount": top_times[0][1] if top_times else 0,
         "averageAppointments": (
-            round(sum(p["totalAppointments"] for p in patients_indexed) / len(patients_indexed))
-            if patients_indexed else 0
+            round(total_appts / len(patients_indexed)) if patients_indexed else 0
         ),
         "top10TimeSlots": [{"time": t, "count": c} for t, c in top_times],
+        "centerId": center_id or "",
         "generatedAt": datetime.now().isoformat(),
     }
 
-    _patient_cache = {
-        "patients": patients_indexed,
-        "summary": summary,
-    }
-    _cache_timestamp = datetime.now()
-    return _patient_cache
+    view = {"patients": patients_indexed, "summary": summary}
+    cache["views"][key] = view
+    return view
 
 
 def _get_cache():
@@ -297,6 +360,11 @@ def _get_cache():
     return _patient_cache
 
 
+def list_active_centers() -> List[Dict[str, str]]:
+    """Centres available in the dashboard dropdown."""
+    return [{"id": cid, "name": name} for cid, name in ACTIVE_CENTERS]
+
+
 def get_patients_paginated(
     page: int = 1,
     page_size: int = 50,
@@ -304,13 +372,16 @@ def get_patients_paginated(
     sort_by: str = "rank",
     sort_dir: str = "asc",
     min_appointments: int = 0,
+    center_id: str = "",
 ) -> Dict:
     """
     Enterprise endpoint: paginated, searchable, sortable list of ALL patients.
+    Optionally scoped to a single centre via center_id.
     """
     cache = _get_cache()
-    patients = cache["patients"]
-    summary = cache["summary"]
+    view = _assemble_view(cache, center_id or None)
+    patients = view["patients"]
+    summary = view["summary"]
 
     # Filter by search
     if search:
@@ -350,13 +421,14 @@ def get_patients_paginated(
     }
 
 
-def get_all_patients_ranked(limit: int = 20) -> dict:
+def get_all_patients_ranked(limit: int = 20, center_id: str = "") -> dict:
     """
     Legacy endpoint: top N patients (backwards compatible).
     """
     cache = _get_cache()
-    patients = cache["patients"][:limit]
-    summary = dict(cache["summary"])
+    view = _assemble_view(cache, center_id or None)
+    patients = view["patients"][:limit]
+    summary = dict(view["summary"])
     summary["totalPatientsAnalyzed"] = len(patients)
     return {"patients": patients, "summary": summary}
 

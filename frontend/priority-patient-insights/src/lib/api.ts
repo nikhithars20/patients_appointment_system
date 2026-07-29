@@ -73,7 +73,10 @@ export type FetchPatientsParams = {
   sortBy?: string;
   sortDir?: "asc" | "desc";
   minAppointments?: number;
+  centerId?: string;
 };
+
+export type Center = { id: string; name: string };
 
 export async function fetchPatients(params: FetchPatientsParams = {}): Promise<PaginatedResponse> {
   const query = new URLSearchParams();
@@ -83,10 +86,18 @@ export async function fetchPatients(params: FetchPatientsParams = {}): Promise<P
   if (params.sortBy) query.set("sortBy", params.sortBy);
   if (params.sortDir) query.set("sortDir", params.sortDir);
   if (params.minAppointments) query.set("minAppointments", params.minAppointments.toString());
+  if (params.centerId) query.set("centerId", params.centerId);
 
   const res = await fetch(`${API_BASE}/api/patients?${query.toString()}`);
   if (!res.ok) throw new Error(`API error: ${res.status}`);
   return res.json();
+}
+
+export async function fetchDashboardCenters(): Promise<Center[]> {
+  const res = await fetch(`${API_BASE}/api/dashboard-centers`);
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
+  const data = await res.json();
+  return data.centers ?? [];
 }
 
 // Legacy — kept for backwards compat

@@ -1,0 +1,760 @@
+{
+  "windowStartUTC": "2026-05-27T18:06:06.938558+00:00",
+  "windowEndUTC": "2026-07-26T18:06:06.938558+00:00",
+  "windowDays": 60,
+  "criteria": "patients with 30+ appointments in the last 2 months",
+  "timezone": "IST (UTC+5:30)",
+  "patients": [
+    {
+      "rank": 1,
+      "patientId": "683da5a9e2467bc63941a0d7",
+      "patientName": "Nishtha Agarwal",
+      "appointmentsLast2Months": 87,
+      "mostBookedTimeIST": "09:30",
+      "timesBookedAtThatSlot": 42,
+      "top3TimesIST": [
+        {
+          "time": "09:30",
+          "count": 42
+        },
+        {
+          "time": "11:00",
+          "count": 19
+        },
+        {
+          "time": "11:45",
+          "count": 6
+        }
+      ],
+      "primaryCentre": "Stance Health HSR Layout",
+      "primaryCentreAppointments": 80,
+      "mostBookedTimeAtPrimaryCentreIST": "09:30",
+      "timesBookedAtPrimaryCentreSlot": 42,
+      "centresUsed": [
+        {
+          "centre": "Stance Health HSR Layout",
+          "appointments": 80
+        },
+        {
+          "centre": "Stance Health JP Nagar",
+          "appointments": 7
+        }
+      ],
+      "statusBreakdown": {
+        "PAID": 24,
+        "CANCELLED": 50,
+        "BOOKED": 13
+      }
+    },
+    {
+      "rank": 2,
+      "patientId": "69a94b792b47b6bb245af28c",
+      "patientName": "Sravan Kumar",
+      "appointmentsLast2Months": 62,
+      "mostBookedTimeIST": "10:15",
+      "timesBookedAtThatSlot": 23,
+      "top3TimesIST": [
+        {
+          "time": "10:15",
+          "count": 23
+        },
+        {
+          "time": "09:30",
+          "count": 17
+        },
+        {
+          "time": "07:45",
+          "count": 14
+        }
+      ],
+      "primaryCentre": "Stance Health Whitefield",
+      "primaryCentreAppointments": 62,
+      "mostBookedTimeAtPrimaryCentreIST": "10:15",
+      "timesBookedAtPrimaryCentreSlot": 23,
+      "centresUsed": [
+        {
+          "centre": "Stance Health Whitefield",
+          "appointments": 62
+        }
+      ],
+      "statusBreakdown": {
+        "CANCELLED": 38,
+        "PAID": 21,
+        "BOOKED": 3
+      }
+    },
+    {
+      "rank": 3,
+      "patientId": "690072381d0dd58760aab45a",
+      "patientName": "Shubham Parakh",
+      "appointmentsLast2Months": 61,
+      "mostBookedTimeIST": "09:30",
+      "timesBookedAtThatSlot": 47,
+      "top3TimesIST": [
+        {
+          "time": "09:30",
+          "count": 47
+        },
+        {
+          "time": "07:45",
+          "count": 6
+        },
+        {
+          "time": "14:00",
+          "count": 2
+        }
+      ],
+      "primaryCentre": "Stance Health HSR Layout",
+      "primaryCentreAppointments": 61,
+      "mostBookedTimeAtPrimaryCentreIST": "09:30",
+      "timesBookedAtPrimaryCentreSlot": 47,
+      "centresUsed": [
+        {
+          "centre": "Stance Health HSR Layout",
+          "appointments": 61
+        }
+      ],
+      "statusBreakdown": {
+        "PAID": 12,
+        "CANCELLED": 39,
+        "BOOKED": 10
+      }
+    },
+    {
+      "rank": 4,
+      "patientId": "6901aa04742f75bf371c8cf3",
+      "patientName": "R Kalyan Sundar",
+      "appointmentsLast2Months": 61,
+      "mostBookedTimeIST": "19:15",
+      "timesBookedAtThatSlot": 23,
+      "top3TimesIST": [
+        {
+          "time": "19:15",
+          "count": 23
+        },
+        {
+          "time": "06:15",
+          "count": 20
+        },
+        {
+          "time": "09:30",
+          "count": 5
+        }
+      ],
+      "primaryCentre": "Stance Health HSR Layout",
+      "primaryCentreAppointments": 61,
+      "mostBookedTimeAtPrimaryCentreIST": "19:15",
+      "timesBookedAtPrimaryCentreSlot": 23,
+      "centresUsed": [
+        {
+          "centre": "Stance Health HSR Layout",
+          "appointments": 61
+        }
+      ],
+      "statusBreakdown": {
+        "PAID": 19,
+        "CANCELLED": 39,
+        "BOOKED": 3
+      }
+    },
+    {
+      "rank": 5,
+      "patientId": "69d89f9d799f0ecf1c57acd5",
+      "patientName": "Sweta kumari..",
+      "appointmentsLast2Months": 61,
+      "mostBookedTimeIST": "09:30",
+      "timesBookedAtThatSlot": 18,
+      "top3TimesIST": [
+        {
+          "time": "09:30",
+          "count": 18
+        },
+        {
+          "time": "08:30",
+          "count": 12
+        },
+        {
+          "time": "11:00",
+          "count": 10
+        }
+      ],
+      "primaryCentre": "Stance Health Whitefield",
+      "primaryCentreAppointments": 61,
+      "mostBookedTimeAtPrimaryCentreIST": "09:30",
+      "timesBookedAtPrimaryCentreSlot": 18,
+      "centresUsed": [
+        {
+          "centre": "Stance Health Whitefield",
+          "appointments": 61
+        }
+      ],
+      "statusBreakdown": {
+        "CANCELLED": 41,
+        "PAID": 16,
+        "BOOKED": 4
+      }
+    },
+    {
+      "rank": 6,
+      "patientId": "6888a526cd39f14a31992122",
+      "patientName": "Shivam Ahuja",
+      "appointmentsLast2Months": 61,
+      "mostBookedTimeIST": "12:30",
+      "timesBookedAtThatSlot": 25,
+      "top3TimesIST": [
+        {
+          "time": "12:30",
+          "count": 25
+        },
+        {
+          "time": "13:15",
+          "count": 21
+        },
+        {
+          "time": "18:30",
+          "count": 15
+        }
+      ],
+      "primaryCentre": "Stance Health HSR Layout",
+      "primaryCentreAppointments": 61,
+      "mostBookedTimeAtPrimaryCentreIST": "12:30",
+      "timesBookedAtPrimaryCentreSlot": 25,
+      "centresUsed": [
+        {
+          "centre": "Stance Health HSR Layout",
+          "appointments": 61
+        }
+      ],
+      "statusBreakdown": {
+        "CANCELLED": 25,
+        "PAID": 19,
+        "VISITED": 1,
+        "BOOKED": 16
+      }
+    },
+    {
+      "rank": 7,
+      "patientId": "6985f5e6b4f11ad57d5416ff",
+      "patientName": "Abhinav Chaudhary",
+      "appointmentsLast2Months": 61,
+      "mostBookedTimeIST": "07:00",
+      "timesBookedAtThatSlot": 25,
+      "top3TimesIST": [
+        {
+          "time": "07:00",
+          "count": 25
+        },
+        {
+          "time": "16:15",
+          "count": 17
+        },
+        {
+          "time": "15:30",
+          "count": 9
+        }
+      ],
+      "primaryCentre": "Stance Health Whitefield",
+      "primaryCentreAppointments": 61,
+      "mostBookedTimeAtPrimaryCentreIST": "07:00",
+      "timesBookedAtPrimaryCentreSlot": 25,
+      "centresUsed": [
+        {
+          "centre": "Stance Health Whitefield",
+          "appointments": 61
+        }
+      ],
+      "statusBreakdown": {
+        "CANCELLED": 26,
+        "PAID": 20,
+        "BOOKED": 15
+      }
+    },
+    {
+      "rank": 8,
+      "patientId": "6a0d530a8450f2b0a5c1f1b6",
+      "patientName": "Anjana vinod",
+      "appointmentsLast2Months": 59,
+      "mostBookedTimeIST": "09:30",
+      "timesBookedAtThatSlot": 15,
+      "top3TimesIST": [
+        {
+          "time": "09:30",
+          "count": 15
+        },
+        {
+          "time": "08:30",
+          "count": 13
+        },
+        {
+          "time": "10:15",
+          "count": 13
+        }
+      ],
+      "primaryCentre": "Stance Health Whitefield",
+      "primaryCentreAppointments": 59,
+      "mostBookedTimeAtPrimaryCentreIST": "09:30",
+      "timesBookedAtPrimaryCentreSlot": 15,
+      "centresUsed": [
+        {
+          "centre": "Stance Health Whitefield",
+          "appointments": 59
+        }
+      ],
+      "statusBreakdown": {
+        "PAID": 19,
+        "CANCELLED": 32,
+        "VISITED": 3,
+        "BOOKED": 5
+      }
+    },
+    {
+      "rank": 9,
+      "patientId": "68e4b0ef332f2c9fce5a5526",
+      "patientName": "Priyanka M",
+      "appointmentsLast2Months": 58,
+      "mostBookedTimeIST": "18:30",
+      "timesBookedAtThatSlot": 26,
+      "top3TimesIST": [
+        {
+          "time": "18:30",
+          "count": 26
+        },
+        {
+          "time": "16:15",
+          "count": 16
+        },
+        {
+          "time": "19:15",
+          "count": 7
+        }
+      ],
+      "primaryCentre": "Stance Health Whitefield",
+      "primaryCentreAppointments": 58,
+      "mostBookedTimeAtPrimaryCentreIST": "18:30",
+      "timesBookedAtPrimaryCentreSlot": 26,
+      "centresUsed": [
+        {
+          "centre": "Stance Health Whitefield",
+          "appointments": 58
+        }
+      ],
+      "statusBreakdown": {
+        "PAID": 14,
+        "CANCELLED": 38,
+        "VISITED": 1,
+        "BOOKED": 5
+      }
+    },
+    {
+      "rank": 10,
+      "patientId": "69be350e63a70f0c52417a10",
+      "patientName": "Shyam Jagannathan",
+      "appointmentsLast2Months": 58,
+      "mostBookedTimeIST": "08:30",
+      "timesBookedAtThatSlot": 42,
+      "top3TimesIST": [
+        {
+          "time": "08:30",
+          "count": 42
+        },
+        {
+          "time": "10:15",
+          "count": 6
+        },
+        {
+          "time": "17:00",
+          "count": 4
+        }
+      ],
+      "primaryCentre": "Stance Health Whitefield",
+      "primaryCentreAppointments": 57,
+      "mostBookedTimeAtPrimaryCentreIST": "08:30",
+      "timesBookedAtPrimaryCentreSlot": 42,
+      "centresUsed": [
+        {
+          "centre": "Stance Health Whitefield",
+          "appointments": 57
+        },
+        {
+          "centre": "Stance Health Indiranagar",
+          "appointments": 1
+        }
+      ],
+      "statusBreakdown": {
+        "CANCELLED": 32,
+        "PAID": 12,
+        "BOOKED": 14
+      }
+    },
+    {
+      "rank": 11,
+      "patientId": "69cc890fd39bffb0f5d88bcd",
+      "patientName": "Prashant Soni",
+      "appointmentsLast2Months": 58,
+      "mostBookedTimeIST": "17:45",
+      "timesBookedAtThatSlot": 19,
+      "top3TimesIST": [
+        {
+          "time": "17:45",
+          "count": 19
+        },
+        {
+          "time": "16:15",
+          "count": 13
+        },
+        {
+          "time": "11:00",
+          "count": 8
+        }
+      ],
+      "primaryCentre": "Stance Health Whitefield",
+      "primaryCentreAppointments": 58,
+      "mostBookedTimeAtPrimaryCentreIST": "17:45",
+      "timesBookedAtPrimaryCentreSlot": 19,
+      "centresUsed": [
+        {
+          "centre": "Stance Health Whitefield",
+          "appointments": 58
+        }
+      ],
+      "statusBreakdown": {
+        "CANCELLED": 33,
+        "PAID": 24,
+        "BOOKED": 1
+      }
+    },
+    {
+      "rank": 12,
+      "patientId": "69c8144f46d4bcf3d27f1114",
+      "patientName": "Dhamodharan Gopalswamy",
+      "appointmentsLast2Months": 55,
+      "mostBookedTimeIST": "14:45",
+      "timesBookedAtThatSlot": 44,
+      "top3TimesIST": [
+        {
+          "time": "14:45",
+          "count": 44
+        },
+        {
+          "time": "17:45",
+          "count": 8
+        },
+        {
+          "time": "15:00",
+          "count": 2
+        }
+      ],
+      "primaryCentre": "Stance Health Whitefield",
+      "primaryCentreAppointments": 55,
+      "mostBookedTimeAtPrimaryCentreIST": "14:45",
+      "timesBookedAtPrimaryCentreSlot": 44,
+      "centresUsed": [
+        {
+          "centre": "Stance Health Whitefield",
+          "appointments": 55
+        }
+      ],
+      "statusBreakdown": {
+        "CANCELLED": 26,
+        "PAID": 25,
+        "BOOKED": 4
+      }
+    },
+    {
+      "rank": 13,
+      "patientId": "6875e80b60dea289d66e3d6c",
+      "patientName": "Shruti Kumari",
+      "appointmentsLast2Months": 55,
+      "mostBookedTimeIST": "08:30",
+      "timesBookedAtThatSlot": 38,
+      "top3TimesIST": [
+        {
+          "time": "08:30",
+          "count": 38
+        },
+        {
+          "time": "14:00",
+          "count": 5
+        },
+        {
+          "time": "09:30",
+          "count": 5
+        }
+      ],
+      "primaryCentre": "Stance Health Whitefield",
+      "primaryCentreAppointments": 55,
+      "mostBookedTimeAtPrimaryCentreIST": "08:30",
+      "timesBookedAtPrimaryCentreSlot": 38,
+      "centresUsed": [
+        {
+          "centre": "Stance Health Whitefield",
+          "appointments": 55
+        }
+      ],
+      "statusBreakdown": {
+        "CANCELLED": 27,
+        "PAID": 17,
+        "BOOKED": 11
+      }
+    },
+    {
+      "rank": 14,
+      "patientId": "6a20fe4419ca494efd2ebf55",
+      "patientName": "Amruta Choudhury",
+      "appointmentsLast2Months": 53,
+      "mostBookedTimeIST": "07:00",
+      "timesBookedAtThatSlot": 38,
+      "top3TimesIST": [
+        {
+          "time": "07:00",
+          "count": 38
+        },
+        {
+          "time": "07:45",
+          "count": 13
+        },
+        {
+          "time": "10:15",
+          "count": 2
+        }
+      ],
+      "primaryCentre": "Stance Health Whitefield",
+      "primaryCentreAppointments": 53,
+      "mostBookedTimeAtPrimaryCentreIST": "07:00",
+      "timesBookedAtPrimaryCentreSlot": 38,
+      "centresUsed": [
+        {
+          "centre": "Stance Health Whitefield",
+          "appointments": 53
+        }
+      ],
+      "statusBreakdown": {
+        "PAID": 14,
+        "CANCELLED": 29,
+        "BOOKED": 10
+      }
+    },
+    {
+      "rank": 15,
+      "patientId": "6a07cf4901012c75bf86ce94",
+      "patientName": "Piyush Ravi",
+      "appointmentsLast2Months": 53,
+      "mostBookedTimeIST": "16:15",
+      "timesBookedAtThatSlot": 49,
+      "top3TimesIST": [
+        {
+          "time": "16:15",
+          "count": 49
+        },
+        {
+          "time": "17:00",
+          "count": 2
+        },
+        {
+          "time": "11:45",
+          "count": 1
+        }
+      ],
+      "primaryCentre": "Stance Health Indiranagar",
+      "primaryCentreAppointments": 53,
+      "mostBookedTimeAtPrimaryCentreIST": "16:15",
+      "timesBookedAtPrimaryCentreSlot": 49,
+      "centresUsed": [
+        {
+          "centre": "Stance Health Indiranagar",
+          "appointments": 53
+        }
+      ],
+      "statusBreakdown": {
+        "PAID": 21,
+        "CANCELLED": 16,
+        "BOOKED": 16
+      }
+    },
+    {
+      "rank": 16,
+      "patientId": "69707bc0abb67c2555fc1957",
+      "patientName": "Srivastav Iyer",
+      "appointmentsLast2Months": 52,
+      "mostBookedTimeIST": "07:00",
+      "timesBookedAtThatSlot": 28,
+      "top3TimesIST": [
+        {
+          "time": "07:00",
+          "count": 28
+        },
+        {
+          "time": "07:45",
+          "count": 12
+        },
+        {
+          "time": "08:30",
+          "count": 3
+        }
+      ],
+      "primaryCentre": "Stance Health HSR Layout",
+      "primaryCentreAppointments": 52,
+      "mostBookedTimeAtPrimaryCentreIST": "07:00",
+      "timesBookedAtPrimaryCentreSlot": 28,
+      "centresUsed": [
+        {
+          "centre": "Stance Health HSR Layout",
+          "appointments": 52
+        }
+      ],
+      "statusBreakdown": {
+        "CANCELLED": 23,
+        "PAID": 25,
+        "BOOKED": 4
+      }
+    },
+    {
+      "rank": 17,
+      "patientId": "689dc30c930c66e77d528f05",
+      "patientName": "Arooshi Verma",
+      "appointmentsLast2Months": 51,
+      "mostBookedTimeIST": "17:00",
+      "timesBookedAtThatSlot": 25,
+      "top3TimesIST": [
+        {
+          "time": "17:00",
+          "count": 25
+        },
+        {
+          "time": "11:00",
+          "count": 14
+        },
+        {
+          "time": "12:30",
+          "count": 3
+        }
+      ],
+      "primaryCentre": "Stance Health Whitefield",
+      "primaryCentreAppointments": 51,
+      "mostBookedTimeAtPrimaryCentreIST": "17:00",
+      "timesBookedAtPrimaryCentreSlot": 25,
+      "centresUsed": [
+        {
+          "centre": "Stance Health Whitefield",
+          "appointments": 51
+        }
+      ],
+      "statusBreakdown": {
+        "CANCELLED": 18,
+        "PAID": 18,
+        "BOOKED": 15
+      }
+    },
+    {
+      "rank": 18,
+      "patientId": "69a1610e8e581a5fe182e880",
+      "patientName": "Swetha B",
+      "appointmentsLast2Months": 51,
+      "mostBookedTimeIST": "16:15",
+      "timesBookedAtThatSlot": 30,
+      "top3TimesIST": [
+        {
+          "time": "16:15",
+          "count": 30
+        },
+        {
+          "time": "17:00",
+          "count": 19
+        },
+        {
+          "time": "11:30",
+          "count": 1
+        }
+      ],
+      "primaryCentre": "Stance Health HSR Layout",
+      "primaryCentreAppointments": 51,
+      "mostBookedTimeAtPrimaryCentreIST": "16:15",
+      "timesBookedAtPrimaryCentreSlot": 30,
+      "centresUsed": [
+        {
+          "centre": "Stance Health HSR Layout",
+          "appointments": 51
+        }
+      ],
+      "statusBreakdown": {
+        "CANCELLED": 25,
+        "PAID": 10,
+        "BOOKED": 16
+      }
+    },
+    {
+      "rank": 19,
+      "patientId": "68f9e1f07463ad4b33301287",
+      "patientName": "Eshwari Chalmal",
+      "appointmentsLast2Months": 51,
+      "mostBookedTimeIST": "07:00",
+      "timesBookedAtThatSlot": 26,
+      "top3TimesIST": [
+        {
+          "time": "07:00",
+          "count": 26
+        },
+        {
+          "time": "07:45",
+          "count": 22
+        },
+        {
+          "time": "06:15",
+          "count": 1
+        }
+      ],
+      "primaryCentre": "Stance Health HSR Layout",
+      "primaryCentreAppointments": 51,
+      "mostBookedTimeAtPrimaryCentreIST": "07:00",
+      "timesBookedAtPrimaryCentreSlot": 26,
+      "centresUsed": [
+        {
+          "centre": "Stance Health HSR Layout",
+          "appointments": 51
+        }
+      ],
+      "statusBreakdown": {
+        "CANCELLED": 24,
+        "PAID": 18,
+        "BOOKED": 9
+      }
+    },
+    {
+      "rank": 20,
+      "patientId": "69e06a1586102c230a878fdf",
+      "patientName": "Bonda Krishna Sanjay",
+      "appointmentsLast2Months": 50,
+      "mostBookedTimeIST": "17:00",
+      "timesBookedAtThatSlot": 16,
+      "top3TimesIST": [
+        {
+          "time": "17:00",
+          "count": 16
+        },
+        {
+          "time": "19:15",
+          "count": 8
+        },
+        {
+          "time": "17:45",
+          "count": 7
+        }
+      ],
+      "primaryCentre": "Stance Health Whitefield",
+      "primaryCentreAppointments": 50,
+      "mostBookedTimeAtPrimaryCentreIST": "17:00",
+      "timesBookedAtPrimaryCentreSlot": 16,
+      "centresUsed": [
+        {
+          "centre": "Stance Health Whitefield",
+          "appointments": 50
+        }
+      ],
+      "statusBreakdown": {
+        "PAID": 17,
+        "CANCELLED": 30,
+        "BOOKED": 3
+      }
+    }
+  ]
+}
