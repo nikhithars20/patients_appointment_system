@@ -79,11 +79,14 @@ def _build_patient_cache():
 
     db = get_db()
 
-    # Only query the 3 active centers
+    # Query ALL active centres (dynamic) so the dashboard can filter by any centre,
+    # matching the calendar's centre list. Falls back to the hardcoded list if the
+    # centers collection is empty for some reason.
     from bson import ObjectId as _OID
-    CENTERS = [_OID(cid) for cid, _ in ACTIVE_CENTERS]
+    active_center_ids = [c["_id"] for c in db.centers.find({"isActive": True}, {"_id": 1})]
+    CENTERS = active_center_ids or [_OID(cid) for cid, _ in ACTIVE_CENTERS]
 
-    # Fetch all appointments from the 3 centers
+    # Fetch all appointments across those centres
     all_appointments = list(db.appointments.find(
         {"patient": {"$exists": True, "$ne": None}, "center": {"$in": CENTERS}},
         {"patient": 1, "appointmentStartTime": 1, "event": 1, "createdAt": 1, "consultant": 1, "center": 1}
